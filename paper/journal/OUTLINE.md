@@ -49,8 +49,12 @@ incremental parts, §5, §8.3, §8.6, §8.7, statistics and variation — well a
 
 ## Before writing
 
-- [ ] Timing batch finished (scale timing, concurrency, 3 performance repeats, variation)
-- [ ] Verify every J6 candidate reference on its publisher page
+- [x] Timing batch finished (scale timing, concurrency, 3 performance repeats, variation) — 10^6 incremental anomaly under investigation
+- [x] Verify J6 candidates (Crossref/arXiv); open: SUNDR, close 2026 preprint
 - [ ] Choose the journal (template, length limit, policy on extended conference papers)
 - [ ] Optional: J1/J2 (real S3 / MinIO, Object Lock) if an account is available
 - [ ] Optional: V3A detection at I = 5 and 10 (does the cheaper on-chain interval keep 100%?)
+
+## Status
+
+First full draft: `main.tex` (elsarticle preprint, 25 pages). Red `\pending{}` marks: 10^6 incremental timing; V3A at I = 5/10; SUNDR citation.

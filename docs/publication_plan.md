@@ -6,8 +6,8 @@ paper extends it with at least 30% new material and cites it.
 | | Conference paper | Q1 journal paper |
 |---|---|---|
 | Format | IEEE two-column, ≤ 6 pages | Journal template (Elsevier/Springer/IEEE), about 12–20 pages |
-| Source | `paper/ieee/` | `paper/journal/` (to be created) |
-| Status | Submittable: 6 pages (5⅓ used) with the measured base-paper comparison (S1, S2) | Planned |
+| Source | `paper/ieee/` | `paper/journal/` (elsarticle) |
+| Status | Submittable: 6 pages (5⅓ used) with the measured base-paper comparison (S1, S2) | First full draft (`paper/journal/main.tex`, 25 preprint pages); two results pending |
 
 ## Shared work (strengthens both)
 
@@ -23,11 +23,11 @@ paper extends it with at least 30% new material and cites it.
 |---|---|---|---|
 | J1 | Real cloud object store (AWS S3 or compatible) for objects; latency with network cost | AWS account (user), small spend; or MinIO locally as a first step | To do |
 | J2 | S3 Object Lock (compliance mode) as the checkpoint store; measure cost and verify that deletion is refused | AWS account | To do |
-| J3 | Scale: 10^5–10^6 audit records, 10^3–10^4 files; incremental verification from the last checkpoint | — | Code done: `app/incremental.py` (verifier state, optional sampling), `experiments/scale.py`; tests in `tests/test_incremental.py`. Detection and timing runs: results in `experiments/results/scale/` |
-| J4 | Concurrency: multiple writers, chain-fork prevention under load | — | Code done: `experiments/concurrency.py` (1–8 writer processes, I = 1/10, negative control with deferred locking); results in `experiments/results/concurrency/` |
+| J3 | Scale: 10^5–10^6 audit records, 10^3–10^4 files; incremental verification from the last checkpoint | — | Detection done: V3I 100% on files/digests (incl. the 2 attacks V3 misses), 75.0% history-only; misses exactly the 3 predicted in-place attacks; V3I-8 sampling 20.0%/36.7% vs ~19%/34% predicted. Timing: 10^4 full 656 ms vs incremental(100 new) 31.8 ms (21x); 10^5 5.33 s vs 71.3 ms (75x). **10^6 anomaly**: full 101 s but incremental flat at ~10 s for any number of new records; being profiled with `experiments/scale_profile.py` before use |
+| J4 | Concurrency: multiple writers, chain-fork prevention under load | — | Done (`experiments/results/concurrency/`): BEGIN IMMEDIATE, 1–8 processes, I=1/10: 0 failed ops, log = successful ops, clean checks; p95 22→360 ms (I=1). Deferred control: up to 73% ops failed (database is locked), still no fork (primary key) |
 | J5 | Security argument per layer (what each check guarantees under which assumption), written as propositions with proof sketches | — | Draft: `docs/security_argument.md` (P1–P7) |
-| J6 | Full related work (restore the 6 verified references cut for the conference version, plus a structured search) and the full threat model with the expected detection matrix | Literature search | To do |
-| J7 | Statistics: confidence intervals for every detection rate (Wilson), repeated performance runs on idle machine, variance reported | — | Done for detection: `experiments/stat_analysis.py` → `experiments/results/statistics/` (Wilson 95% CIs, exact McNemar tests). Performance: 3 repeat runs + `experiments/repeat_analysis.py` → `experiments/results/repeats/` |
+| J6 | Full related work and full threat model | Literature search | References verified via Crossref/arXiv (`docs/literature_search_j6.md`); 6 restored; in the draft. Open: SUNDR (verify on usenix.org); read the close 2026 Research Square preprint (Li, Zhang, Gu, doi 10.21203/rs.3.rs-10394240/v1) — page needs a browser |
+| J7 | Statistics: CIs, repeated performance runs, variance | — | Done. Detection: Wilson CIs + exact McNemar (`results/statistics/`). Performance: 4 runs (`results/repeats/variation.md`): added verify latency CV ≤ 9.3% at all sizes, upload/update ≤ 13.8% up to 1 MiB; at 8/32 MiB upload/update the added cost is within run-to-run noise |
 | J8 | Signature-based checkpoints (Ed25519) for public verifiability; compare with HMAC | — | Optional |
 
 ## Target journals (check current quartile on scimagojr.com before choosing)
