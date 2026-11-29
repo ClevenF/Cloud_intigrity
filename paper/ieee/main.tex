@@ -135,7 +135,12 @@ aggregation~\cite{ma2009}; Crosby and Wallach use Merkle history
 trees~\cite{crosby2009}, refined in Certificate Transparency~\cite{rfc6962}.
 Chaining records goes back to linked time-stamping~\cite{haber1991}. AWS
 CloudTrail signs hourly digests that include the previous
-digest~\cite{cloudtrail}.
+digest~\cite{cloudtrail}. Liu et al.\ anchor audit logs on a blockchain
+against log injection~\cite{liu2024auditlog}. A concurrent preprint, CHAF,
+adds signed checkpoints, write-once storage and external timestamps to an
+unkeyed hash chain over digital-asset audit events~\cite{li2026chainhash}.
+Unlike ours, it does not bind file versions into the chain, and it does not
+evaluate truncation or rollback.
 
 \textbf{Provenance.} Imran et al.\ compare coarse-grained provenance with item
 metadata and avoid cryptography altogether~\cite{imran2017}; Hasan et al.\

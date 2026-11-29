@@ -7,7 +7,7 @@ paper extends it with at least 30% new material and cites it.
 |---|---|---|
 | Format | IEEE two-column, ≤ 6 pages | Journal template (Elsevier/Springer/IEEE), about 12–20 pages |
 | Source | `paper/ieee/` | `paper/journal/` (elsarticle) |
-| Status | Submittable: 6 pages (5⅓ used) with the measured base-paper comparison (S1, S2) | Full draft (`paper/journal/main.tex`, 25 preprint pages), all results in; needs authors, journal choice, the close 2026 preprint read |
+| Status | Submittable: 6 pages with the measured base-paper comparison (S1, S2) and the CHAF preprint cited | Full draft (`paper/journal/main.tex`, 28 preprint pages, about 7,600 words without references), all results in, CHAF positioned; set up for Computers & Security; needs authors and the repository URL |
 
 ## Shared work (strengthens both)
 
@@ -26,16 +26,37 @@ paper extends it with at least 30% new material and cites it.
 | J3 | Scale: 10^5–10^6 audit records, 10^3–10^4 files; incremental verification from the last checkpoint | — | Detection done: V3I 100% on files/digests (incl. the 2 attacks V3 misses), 75.0% history-only; misses exactly the 3 predicted in-place attacks; V3I-8 sampling 20.0%/36.7% vs ~19%/34% predicted. Timing: 10^4 full 656 ms vs incremental(100 new) 31.8 ms (21x); 10^5 5.33 s vs 71.3 ms (75x). 10^6: the first run showed incremental flat at ~10 s; profiling (`experiments/scale_profile.py`) traced it to the prefix range count (9–12 s); fixed in 4c2d054 (total minus new records, ~90 ms). Re-run at 4c2d054: after 100 new records 20 / 30 / 131 ms vs full 0.53 / 6.5 / 111 s at 10^4 / 10^5 / 10^6 (846x at 10^6) |
 | J4 | Concurrency: multiple writers, chain-fork prevention under load | — | Done (`experiments/results/concurrency/`): BEGIN IMMEDIATE, 1–8 processes, I=1/10: 0 failed ops, log = successful ops, clean checks; p95 22→360 ms (I=1). Deferred control: up to 73% ops failed (database is locked), still no fork (primary key) |
 | J5 | Security argument per layer (what each check guarantees under which assumption), written as propositions with proof sketches | — | Draft: `docs/security_argument.md` (P1–P7) |
-| J6 | Full related work and full threat model | Literature search | References verified via Crossref/arXiv (`docs/literature_search_j6.md`); 6 restored; in the draft. SUNDR verified. Open: read the close 2026 Research Square preprint (Li, Zhang, Gu, doi 10.21203/rs.3.rs-10394240/v1) — page needs a browser |
+| J6 | Full related work and full threat model | Literature search | References verified via Crossref/arXiv (`docs/literature_search_j6.md`); 6 restored; in the draft. SUNDR verified. Close preprint CHAF (Li, Zhang, Gu 2026) read via the browser (`docs/browser_research_report_2026-11-29.md`): digital-asset audit events, unkeyed chain, signed checkpoints + WORM + external timestamp, no blockchain, no version binding, no truncation/rollback evaluation, not peer reviewed. Positioned in the journal (four differences) and cited in the conference paper. Nine new references added after Crossref/arXiv checks (2026-11-29) |
 | J7 | Statistics: CIs, repeated performance runs, variance | — | Done. Detection: Wilson CIs + exact McNemar (`results/statistics/`). Performance: 4 runs (`results/repeats/variation.md`): added verify latency CV ≤ 9.3% at all sizes, upload/update ≤ 13.8% up to 1 MiB; at 8/32 MiB upload/update the added cost is within run-to-run noise |
 | J8 | Signature-based checkpoints (Ed25519) for public verifiability; compare with HMAC | — | Optional |
 
-## Target journals (check current quartile on scimagojr.com before choosing)
+## Target journals (from the browser report of 2026-11-29; SJR 2025)
 
-- More reachable, open access (article fee): IEEE Access; Scientific Reports (the base paper's venue).
-- Harder, usually no fee for subscription publishing: Computers & Security; Future Generation Computer Systems; Journal of Network and Computer Applications; IEEE Transactions on Cloud Computing.
+- **First choice: Computers & Security.**
+  - Q1, IF 6.8.
+  - No fee on the subscription route.
+  - Limit is 12,000 words including references; the draft is about 9,000.
+  - Accepts LaTeX and preprints.
+  - Fits a security topic well.
+  - Its extended-conference policy was not stated on the guide page, so disclose the conference version in the cover letter.
+- **Second choice: Journal of Information Security and Applications.** Q1, hybrid (no fee on the subscription route), applied security.
+- **Alternative: Future Generation Computer Systems.**
+  - Q1, no fee on the subscription route.
+  - At most 18 pages.
+  - An extended conference paper needs 40% new contributions, a different title and a cover letter.
+- **More selective: IEEE Transactions on Cloud Computing.** Needs at least 35% new material.
+- **Fee-only (open access):** IEEE Access (USD 2,075–2,160) and Scientific Reports (up to USD 2,850).
 
-Check each journal's policy on extended conference papers before submitting.
+## Conference venues (deadlines from official pages unless noted)
+
+| Venue | Deadline | Pages | Notes |
+|---|---|---|---|
+| IEEE CONECCT 2027, Bangalore | 15 Dec 2026 (aggregator only; official site empty) | 6–8 (2026) | Best fit: the 2026 edition had a "Cybersecurity and Blockchain Integrity" track; in India |
+| IEEE ICBC 2027, Toronto | 3 Dec 2026 | Full up to 8, short up to 4 | Double-blind (needs an anonymised version); must be presented in person; strong blockchain fit |
+| IEEE COMPSAC 2027, Tokyo | 31 Jan 2027 (workshops 15 Apr 2027) | Short and workshop papers 6 | IEEE Computer Society; has security and blockchain symposia |
+| IEEE COEP CON 2027, Pune | 31 Mar 2027 | Not stated | In India; Xplore inclusion not stated yet |
+
+Gone or not yet announced: INDICON 2026, NCC 2027, CCGrid 2027, ICCCNT 2027, I2CT 2027, IEEE CLOUD 2027.
 
 ## Order of work
 

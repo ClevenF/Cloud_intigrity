@@ -9,6 +9,7 @@
 \usepackage{multirow}
 \usepackage{url}
 \usepackage{xcolor}
+\usepackage[inline]{enumitem}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{figures/}{../ieee/figures/}}
 \newcommand{\Kaudit}{K_{\mathit{a}}}
@@ -16,7 +17,7 @@
 \newcommand{\pending}[1]{\textcolor{red}{[#1]}}
 \newtheorem{proposition}{Proposition}
 \biboptions{numbers,sort&compress}
-\journal{(journal to be chosen)}
+\journal{Computers \& Security}
 
 \begin{document}
 
@@ -144,7 +145,8 @@ public (Section~\ref{sec:availability}).
 and proofs of retrievability~\cite{juels2007} let a client check that a server
 still holds a file without downloading it; dynamic PDP supports
 updates~\cite{erway2009}, and public auditing delegates the check to a
-third-party auditor~\cite{wang2010}. These schemes scale to large archives,
+third-party auditor~\cite{wang2010}; recent variants use multi-branch Merkle
+trees for dynamic data~\cite{chen2025merkle}. These schemes scale to large archives,
 but they prove possession of the current content and keep no history of how
 it came to be. File integrity checkers such as Tripwire~\cite{kim1993}
 compare files with stored reference digests; this is our baseline, and its
@@ -156,9 +158,12 @@ blockchain-based auditing with deduplication~\cite{feng2025}; Tian et al.\
 use a smart contract to protect public auditing against malicious
 auditors~\cite{tian2025}; ProvChain anchors cloud provenance records on a
 blockchain~\cite{liang2017}; Ahmed et al.\ register one digest per file
-alongside an encryption and keyword-search layer~\cite{ahmed2026}. Common to
-these designs is that the anchored object is the data (a file, block or tag
-set). Li et al.\ instead commit operation logs of clients and server to a
+alongside an encryption and keyword-search layer~\cite{ahmed2026}; and a
+recent preprint stores a Merkle root over the objects of an S3-style bucket in
+an Ethereum contract and audits objects with Merkle proofs~\cite{tadi2026}.
+Common to these designs is that the anchored object is the data (a file,
+block, object set or tag set), so edits to the record of operations, and
+rollback of that record, are outside what they check. Li et al.\ instead commit operation logs of clients and server to a
 public blockchain to verify the consistency of cloud storage, and study
 attacks that exploit blockchain forks and write
 unavailability~\cite{li2019contract}. Our checkpoint contract anchors the
@@ -183,10 +188,45 @@ tamper-evident~\cite{paccagnella2020}, Nitro co-designs the cryptography and
 the eBPF-based log pipeline for high load with fine-grained tamper
 detection~\cite{zhao2025nitro}, and Koisser and Sadeghi scale tamper-evident
 logging to many devices with a timestamp-based hash tree and a trusted
-third party~\cite{koisser2023}. We use simpler primitives (one static HMAC
-key, a linear chain); what we add is binding the reference metadata of a
-versioned store into the log, a check that compares the replayed history
-with the database, and a graded evaluation of each mechanism.
+third party~\cite{koisser2023}. Several systems anchor logs on a blockchain:
+Liu et al.\ design a blockchain audit-log system against log
+injection and single points of failure~\cite{liu2024auditlog}, Morillo Reina
+and Mateo Sanguino certify each logging event on a public
+chain~\cite{morillo2025}, and Saito links signed IoT readouts with hash
+chains and submits Merkle-batched evidence to a blockchain~\cite{saito2025};
+without a blockchain, Merkle-tree pipelines with a trusted root verify edge
+logs selectively~\cite{yagiz2026}.
+
+The closest design we know of is the concurrent Chain-Hash Audit Framework
+(CHAF)~\cite{li2026chainhash}, a preprint that has not been peer reviewed.
+CHAF targets audit trails of digital-asset transactions. It binds the
+authorisation status, timestamp and life-cycle state of each event into an
+unkeyed SHA-256 chain, and adds signed checkpoints per fixed-length segment,
+write-once storage and an external timestamp, so a rewritten and recomputed
+segment no longer matches its checkpoint. Its evaluation tests rewriting of
+three or five chained records and injection of permission fields, and
+reports reconstruction time against an unnamed conventional log. Our work
+differs in four ways:
+\begin{enumerate*}[label=(\roman*)]
+\item it binds a versioned file store (per-version receipts and the
+reference metadata) into the log rather than auditing events only;
+\item the chain is keyed, so an attacker without the key cannot recompute
+it even between checkpoints;
+\item we evaluate truncation, deletion of the newest records and rollback
+explicitly, and show which of them need an immutable checkpoint store;
+\item verification is incremental from a protected verifier state with
+sampled re-checks of old records, rather than within a bounded window.
+\end{enumerate*}
+We also measure the on-chain cost of anchoring and compare it with anchoring
+the data.
+
+Our primitives are simple (one static HMAC key, a linear chain). What we
+add is:
+\begin{itemize}
+\item binding the reference metadata of a versioned store into the log;
+\item a check that compares the replayed history with the database;
+\item a graded evaluation of each mechanism.
+\end{itemize}
 
 \textbf{Rollback and fork consistency.} An untrusted store can present a
 stale but internally consistent state. SUNDR introduced fork consistency for
@@ -194,9 +234,20 @@ untrusted file storage~\cite{li2004sundr}; VICOS verifies integrity and fork-lin
 consistency for cloud object stores with multiple
 clients~\cite{brandenburger2017vicos}, and LCM detects rollback and forking of
 trusted-execution applications with small client state~\cite{brandenburger2017lcm}.
+Recent work protects the state of confidential cloud applications with
+hardware roots of trust:
+\begin{itemize}
+\item CRISP embeds monotonic-counter values in the file-system writes of
+SGX-based cloud-native services~\cite{hartono2024crisp};
+\item Rollbaccine replicates disk writes so that VM-based TEEs resist storage
+rollback at block level~\cite{chu2026rollbaccine};
+\item REBOUND permits policy-authorised rollbacks and records each one in a
+tamper-evident log~\cite{burke2026rebound}.
+\end{itemize}
 Our checkpoints and verifier state are a single-verifier form of this
-protection: they detect a rollback below the last anchored position. Multiple
-mutually distrusting clients are out of scope.
+protection that needs no trusted hardware, only an external store for the
+checkpoints. They detect a rollback below the last anchored position.
+Multiple mutually distrusting clients are out of scope.
 
 \textbf{Provenance.} Provenance-aware storage records the derivation of
 files~\cite{muniswamy2006} and whole-system provenance capture records it at
@@ -221,10 +272,13 @@ the data and anchoring the history each detect, or the on-chain cost of each.
  & integrity & history & integrity & detection & evaluation \\
 \midrule
 PDP/PoR \cite{ateniese2007,juels2007,erway2009} & \checkmark & -- & -- & -- & -- \\
-Per-file on-chain digests \cite{ahmed2026,feng2025,tian2025} & \checkmark & -- & -- & -- & -- \\
+On-chain data digests \cite{ahmed2026,feng2025,tian2025,tadi2026} & \checkmark & -- & -- & -- & -- \\
 On-chain log consistency \cite{li2019contract} & ($\checkmark$) & -- & \checkmark & \checkmark & -- \\
 Secure logging \cite{schneier1999,ma2009,crosby2009,zhao2025nitro} & -- & -- & \checkmark & ($\checkmark$) & -- \\
+Anchored logs \cite{liu2024auditlog,morillo2025,saito2025} & -- & -- & \checkmark & ($\checkmark$) & -- \\
+CHAF \cite{li2026chainhash} & -- & -- & \checkmark & ($\checkmark$) & -- \\
 Fork consistency \cite{brandenburger2017vicos,brandenburger2017lcm} & \checkmark & -- & -- & \checkmark & -- \\
+TEE rollback protection \cite{hartono2024crisp,chu2026rollbaccine} & \checkmark & -- & -- & \checkmark & -- \\
 This work & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
 \bottomrule
 \end{tabular}
@@ -731,7 +785,11 @@ average), history anchoring cost 1.59$\times$ the gas of per-version
 registration at $I=1$, 1.05$\times$ at $I=2$, 0.49$\times$ at $I=5$,
 0.29$\times$ at $I=10$ and 0.15$\times$ at $I=20$. History anchoring thus
 costs about the same as per-version anchoring at $I=2$ and less from $I=5$,
-while also protecting the history. Gas is independent of the chain; on a public network the
+while also protecting the history. These ratios favour per-version
+anchoring. Our \texttt{DigestRegistry} stores only a digest per version, at
+68,827 gas. The \texttt{registerFile} transaction of~\cite{ahmed2026} also
+stores the owner, a metadata hash, a timestamp and a status flag, and costs
+243,187 gas, 3.5$\times$ as much. Gas is independent of the chain; on a public network the
 latency per transaction is dominated by block time, of the order of the
 15.3\,s reported for Sepolia in~\cite{ahmed2026}, which favours larger
 intervals further.
