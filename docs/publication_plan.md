@@ -23,11 +23,11 @@ paper extends it with at least 30% new material and cites it.
 |---|---|---|---|
 | J1 | Real cloud object store (AWS S3 or compatible) for objects; latency with network cost | AWS account (user), small spend; or MinIO locally as a first step | To do |
 | J2 | S3 Object Lock (compliance mode) as the checkpoint store; measure cost and verify that deletion is refused | AWS account | To do |
-| J3 | Scale: 10^5–10^6 audit records, 10^3–10^4 files; incremental verification from the last checkpoint | — | To do |
-| J4 | Concurrency: multiple writers, chain-fork prevention under load | — | To do |
-| J5 | Security argument per layer (what each check guarantees under which assumption), written as propositions with proof sketches | — | To do |
+| J3 | Scale: 10^5–10^6 audit records, 10^3–10^4 files; incremental verification from the last checkpoint | — | Code done: `app/incremental.py` (verifier state, optional sampling), `experiments/scale.py`; tests in `tests/test_incremental.py`. Detection and timing runs: results in `experiments/results/scale/` |
+| J4 | Concurrency: multiple writers, chain-fork prevention under load | — | Code done: `experiments/concurrency.py` (1–8 writer processes, I = 1/10, negative control with deferred locking); results in `experiments/results/concurrency/` |
+| J5 | Security argument per layer (what each check guarantees under which assumption), written as propositions with proof sketches | — | Draft: `docs/security_argument.md` (P1–P7) |
 | J6 | Full related work (restore the 6 verified references cut for the conference version, plus a structured search) and the full threat model with the expected detection matrix | Literature search | To do |
-| J7 | Statistics: confidence intervals for every detection rate (Wilson), repeated performance runs on idle machine, variance reported | — | To do |
+| J7 | Statistics: confidence intervals for every detection rate (Wilson), repeated performance runs on idle machine, variance reported | — | Done for detection: `experiments/stat_analysis.py` → `experiments/results/statistics/` (Wilson 95% CIs, exact McNemar tests). Performance: 3 repeat runs + `experiments/repeat_analysis.py` → `experiments/results/repeats/` |
 | J8 | Signature-based checkpoints (Ed25519) for public verifiability; compare with HMAC | — | Optional |
 
 ## Target journals (check current quartile on scimagojr.com before choosing)
