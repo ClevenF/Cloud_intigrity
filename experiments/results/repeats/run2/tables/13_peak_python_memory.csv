@@ -1,0 +1,6 @@
+Operation,Peak Python heap (KiB)
+upload_32MiB,2177.8
+verify_32MiB,386.1
+verify_chain_10000_records,7.8
+full_history_check_10000_records,250.9
+diff_512KiB_text,4154.8

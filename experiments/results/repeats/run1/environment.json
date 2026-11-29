@@ -1,0 +1,13 @@
+{
+  "run_at_utc": "2026-11-29T11:02:55+00:00",
+  "profile": "full",
+  "os": "Windows-11-10.0.26200-SP0",
+  "processor": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+  "logical_cpus": 12,
+  "ram_gib": 15.3,
+  "python": "3.14.7",
+  "sqlite": "3.50.4",
+  "git_commit": "9dca523",
+  "uncommitted_code_changes": true,
+  "parameters": "{\"detection_trials\":30,\"interval_trials\":30,\"intervals\":[1,2,5,10,20,50],\"sizes\":[1024,16384,262144,1048576,8388608,33554432],\"latency_reps\":30,\"version_counts\":[1,2,5,10,20,50],\"version_reps\":20,\"chain_records\":[100,1000,10000,50000],\"chain_reps\":10,\"append_reps\":300,\"diff_sizes\":[16384,65536,262144,458752],\"diff_reps\":20,\"storage_files\":200,\"storage_records\":10000,\"memory_big\":33554432,\"memory_records\":10000}"
+}

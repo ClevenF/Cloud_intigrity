@@ -1,0 +1,17 @@
+Audit records,Check,n,Median (ms),Mean (ms),p95 (ms)
+100,checkpoints,10,1.071,1.113,1.351
+100,full_history_check,10,6.255,6.145,7.185
+100,hash_chain_hmac,10,1.846,1.907,2.480
+100,hash_chain_only,10,1.554,1.595,2.109
+1000,checkpoints,10,7.712,8.592,11.969
+1000,full_history_check,10,50.038,53.175,65.992
+1000,hash_chain_hmac,10,20.126,20.167,23.076
+1000,hash_chain_only,10,20.943,20.128,24.665
+10000,checkpoints,10,80.361,79.912,90.792
+10000,full_history_check,10,495.220,529.687,709.919
+10000,hash_chain_hmac,10,194.500,194.629,217.233
+10000,hash_chain_only,10,155.849,156.362,166.631
+50000,checkpoints,10,414.369,422.455,477.393
+50000,full_history_check,10,2748.476,3206.922,4924.501
+50000,hash_chain_hmac,10,1016.205,1027.834,1104.547
+50000,hash_chain_only,10,841.998,873.037,1186.940

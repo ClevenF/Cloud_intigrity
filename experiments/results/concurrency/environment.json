@@ -1,0 +1,30 @@
+{
+  "run_at_utc": "2026-11-29T10:58:21Z",
+  "profile": "full",
+  "os": "Windows-11-10.0.26200-SP0",
+  "processor": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
+  "logical_cpus": 12,
+  "python": "3.14.7",
+  "sqlite": "3.50.4",
+  "git_commit": "9dca523",
+  "uncommitted_code_changes": true,
+  "parameters": {
+    "writers": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "intervals": [
+      1,
+      10
+    ],
+    "modes": [
+      "immediate",
+      "deferred"
+    ],
+    "ops": 100,
+    "reps": 3
+  },
+  "minutes": 4.5
+}

@@ -1,0 +1,17 @@
+Mode,Interval I,Writers,Runs,Operations,Failed,"Throughput (ops/s, median)",Latency median (ms),Latency p95 (ms),Log matches successful ops,Clean system check,Errors
+deferred,1,1,3,300,0,67.0,14.5,18.3,3/3,3/3,
+deferred,1,2,3,600,0,50.8,39.5,47.1,3/3,3/3,
+deferred,1,4,3,1200,305,49.7,43.6,122.2,3/3,3/3,OperationalError: database is locked
+deferred,1,8,3,2400,1245,46.9,45.3,165.6,3/3,3/3,OperationalError: database is locked
+deferred,10,1,3,300,0,167.2,4.8,14.8,3/3,3/3,
+deferred,10,2,3,600,209,168.0,8.6,20.5,3/3,3/3,OperationalError: database is locked
+deferred,10,4,3,1200,771,171.6,8.3,26.0,3/3,3/3,OperationalError: database is locked
+deferred,10,8,3,2400,1744,133.9,10.5,37.2,3/3,3/3,OperationalError: database is locked
+immediate,1,1,3,300,0,60.2,15.9,22.2,3/3,3/3,
+immediate,1,2,3,600,0,61.3,15.7,22.8,3/3,3/3,
+immediate,1,4,3,1200,0,57.7,16.4,72.9,3/3,3/3,
+immediate,1,8,3,2400,0,56.3,16.9,359.7,3/3,3/3,
+immediate,10,1,3,300,0,172.2,4.7,14.1,3/3,3/3,
+immediate,10,2,3,600,0,165.1,6.1,29.6,3/3,3/3,
+immediate,10,4,3,1200,0,156.2,7.8,71.2,3/3,3/3,
+immediate,10,8,3,2400,0,154.4,10.8,197.9,3/3,3/3,

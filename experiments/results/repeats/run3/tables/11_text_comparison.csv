@@ -1,0 +1,9 @@
+Size (bytes),Case,n,Median (ms),Mean (ms),p95 (ms)
+16384,1pct_lines_changed,20,0.575,0.620,0.948
+16384,all_lines_changed,20,9.672,10.055,11.882
+65536,1pct_lines_changed,20,2.665,2.871,3.830
+65536,all_lines_changed,20,40.691,52.082,46.640
+262144,1pct_lines_changed,20,14.250,14.556,16.022
+262144,all_lines_changed,20,167.737,178.617,221.983
+458752,1pct_lines_changed,20,31.673,37.161,64.815
+458752,all_lines_changed,20,319.564,317.936,363.332

@@ -1,0 +1,19 @@
+Operation,Size,Baseline median (ms),Framework median (ms),Added (ms),Ratio
+update,1 KiB,4.450,17.462,13.012,3.92x
+update,16 KiB,4.841,16.518,11.677,3.41x
+update,256 KiB,4.668,16.669,12.001,3.57x
+update,1 MiB,5.451,17.481,12.029,3.21x
+update,8 MiB,19.969,31.322,11.353,1.57x
+update,32 MiB,156.693,185.240,28.547,1.18x
+upload,1 KiB,3.340,13.832,10.492,4.14x
+upload,16 KiB,3.530,13.974,10.444,3.96x
+upload,256 KiB,4.178,16.095,11.916,3.85x
+upload,1 MiB,5.137,16.918,11.781,3.29x
+upload,8 MiB,16.520,27.642,11.122,1.67x
+upload,32 MiB,53.773,136.053,82.280,2.53x
+verify,1 KiB,2.901,15.091,12.190,5.20x
+verify,16 KiB,2.953,14.348,11.396,4.86x
+verify,256 KiB,2.964,15.748,12.784,5.31x
+verify,1 MiB,4.111,18.037,13.926,4.39x
+verify,8 MiB,10.289,21.615,11.326,2.10x
+verify,32 MiB,31.381,42.798,11.417,1.36x
