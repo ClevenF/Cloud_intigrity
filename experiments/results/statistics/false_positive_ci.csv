@@ -1,0 +1,7 @@
+Variant,Scope,Group,Detected,Trials,Rate (%),Wilson 95% low (%),Wilson 95% high (%)
+B0,clean systems,all workloads,0,60,0.0,0.0,6.0
+V1,clean systems,all workloads,0,60,0.0,0.0,6.0
+V2,clean systems,all workloads,0,60,0.0,0.0,6.0
+V3,clean systems,all workloads,0,60,0.0,0.0,6.0
+BA,clean systems,all workloads,0,60,0.0,0.0,6.0
+V3A,clean systems,all workloads,0,60,0.0,0.0,6.0

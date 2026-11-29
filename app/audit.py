@@ -195,15 +195,19 @@ class AuditLog:
             return False
         return not use_hmac or tags_equal(hmac_hex(self._key, data), record["hmac"])
 
-    def verify_chain(self, conn, use_hmac=True):
-        """Walk the whole log in sequence order and report every inconsistency.
+    def verify_chain(self, conn, use_hmac=True, start=None):
+        """Walk the log in sequence order and report every inconsistency.
 
         ``use_hmac=False`` verifies the hash chain only; the experiments use it
-        to measure what the HMAC adds.
+        to measure what the HMAC adds. ``start=(seq, record_hash)`` verifies only
+        the records after ``seq``, linking the first of them to ``record_hash``
+        (incremental verification, see app/incremental.py); the caller must
+        establish that record ``seq`` itself is still the one it verified.
         """
-        report = ChainReport(used_hmac=use_hmac)
-        expected_seq, prev_hash = 1, GENESIS_HASH
-        for record in db.iter_audit_records(conn):
+        start_seq, start_hash = start or (0, GENESIS_HASH)
+        report = ChainReport(used_hmac=use_hmac, head_seq=start_seq, head_hash=start_hash)
+        expected_seq, prev_hash = start_seq + 1, start_hash
+        for record in db.iter_audit_records(conn, after_seq=start_seq if start else None):
             report.records += 1
             seq = record["seq"]
             if seq != expected_seq:

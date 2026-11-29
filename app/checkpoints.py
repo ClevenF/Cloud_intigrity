@@ -51,6 +51,7 @@ CP_SEQ_ORDER = "CP_SEQ_ORDER"
 LOG_TRUNCATED = "LOG_TRUNCATED"
 CP_RECORD_MISMATCH = "CP_RECORD_MISMATCH"
 NO_CHECKPOINT = "NO_CHECKPOINT"
+CP_TRUSTED_CHANGED = "CP_TRUSTED_CHANGED"
 
 _locks = {}
 _locks_guard = threading.Lock()
@@ -75,6 +76,7 @@ class CheckpointReport:
     latest_seq: int = 0          # log position covered by the latest valid checkpoint
     unanchored_records: int = 0  # records after the latest checkpoint
     findings: list = field(default_factory=list)
+    latest: dict = None          # latest accepted checkpoint: cp_no, cp_hash, seq, offset
 
     @property
     def ok(self):
@@ -151,12 +153,48 @@ class CheckpointStore:
         with open(self.path, "rb") as fh:
             return [line.rstrip(b"\r\n") for line in fh if line.strip()]
 
-    def verify(self, conn, interval=1):
-        """Check the checkpoint file itself and compare the audit log against it."""
+    def lines_from(self, offset=0):
+        """Yield ``(offset, line)`` for every non-empty line from byte ``offset``."""
+        if not os.path.exists(self.path):
+            return
+        with open(self.path, "rb") as fh:
+            fh.seek(offset)
+            while True:
+                pos = fh.tell()
+                line = fh.readline()
+                if not line:
+                    return
+                if line.strip():
+                    yield pos, line.rstrip(b"\r\n")
+
+    def verify(self, conn, interval=1, start=None):
+        """Check the checkpoint file itself and compare the audit log against it.
+
+        ``start`` is the latest checkpoint a previous verification accepted
+        (``report.latest``: cp_no, cp_hash, seq and byte offset). Only the
+        checkpoints after it are then verified, after confirming that it is
+        still at the same place with the same hash (incremental verification).
+        """
         report = CheckpointReport()
         valid = []
         expected_no, prev_hash, prev_seq = 1, GENESIS_HASH, 0
-        for index, raw in enumerate(self.read_lines(), start=1):
+        lines = self.lines_from(start["offset"] if start else 0)
+        if start:
+            report.latest = start
+            report.latest_seq = start["seq"]
+            first = next(lines, None)
+            try:
+                trusted = json.loads(first[1]) if first else None
+            except ValueError:
+                trusted = None
+            if not isinstance(trusted, dict) or trusted.get("cp_hash") != start["cp_hash"]:
+                report.findings.append(CheckpointFinding(
+                    CP_TRUSTED_CHANGED, f"Checkpoint {start['cp_no']}, accepted by an earlier "
+                                        "verification, is missing or was changed.",
+                    cp_no=start["cp_no"]))
+                return report
+            expected_no, prev_hash, prev_seq = start["cp_no"] + 1, start["cp_hash"], start["seq"]
+        for index, (offset, raw) in enumerate(lines, start=expected_no):
             report.checkpoints += 1
             checkpoint, problem = self._parse(raw)
             if problem:
@@ -174,6 +212,8 @@ class CheckpointStore:
                     CP_SEQ_ORDER, f"Checkpoint covers record {seq}, not after record {prev_seq}.",
                     cp_no=cp_no, seq=seq))
             valid.append(checkpoint)
+            report.latest = {"cp_no": cp_no, "cp_hash": checkpoint["cp_hash"], "seq": seq,
+                             "offset": offset}
             expected_no, prev_hash, prev_seq = cp_no + 1, checkpoint["cp_hash"], seq
 
         head = db.audit_head(conn)
@@ -194,9 +234,14 @@ class CheckpointStore:
                                         f"{checkpoint['cp_no']}: the history up to record {seq} "
                                         "was rewritten.",
                     cp_no=checkpoint["cp_no"], seq=seq))
+        if start and head_seq < start["seq"]:
+            report.findings.append(CheckpointFinding(
+                LOG_TRUNCATED, f"Checkpoint {start['cp_no']} covers record {start['seq']}, but "
+                               f"the log ends at record {head_seq}.",
+                cp_no=start["cp_no"], seq=start["seq"]))
         if valid:
             report.latest_seq = valid[-1]["seq"]
-        elif head_seq >= interval:
+        elif head_seq >= interval and not start:
             report.findings.append(CheckpointFinding(
                 NO_CHECKPOINT, f"The log has {head_seq} record(s) but there is no valid "
                                "checkpoint: the checkpoint file is missing or was replaced."))

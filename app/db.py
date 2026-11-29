@@ -336,11 +336,25 @@ def insert_audit_record(conn, record):
     )
 
 
-def iter_audit_records(conn, file_id=None):
-    """All audit records in sequence order (streamed, not loaded at once)."""
-    if file_id is None:
-        return conn.execute("SELECT * FROM audit_log ORDER BY seq")
-    return conn.execute("SELECT * FROM audit_log WHERE file_id = ? ORDER BY seq", (file_id,))
+def iter_audit_records(conn, file_id=None, after_seq=None):
+    """Audit records in sequence order (streamed, not loaded at once).
+
+    ``after_seq`` limits them to ``seq > after_seq``; without it every record is
+    returned, including any an attacker inserted with a zero or negative number.
+    """
+    where, params = [], []
+    if file_id is not None:
+        where.append("file_id = ?")
+        params.append(file_id)
+    if after_seq is not None:
+        where.append("seq > ?")
+        params.append(after_seq)
+    clause = f" WHERE {' AND '.join(where)}" if where else ""
+    return conn.execute(f"SELECT * FROM audit_log{clause} ORDER BY seq", params)
+
+
+def count_audit_records_upto(conn, seq):
+    return conn.execute("SELECT COUNT(*) FROM audit_log WHERE seq <= ?", (seq,)).fetchone()[0]
 
 
 def audit_record(conn, seq):

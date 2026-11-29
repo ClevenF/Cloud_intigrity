@@ -160,8 +160,19 @@ def expected_state(svc, use_hmac=True, file_id=None):
     ``versions`` maps ``(file_id, version_no)`` to its audited description.
     Records that fail authentication are skipped here; the chain check reports them.
     """
-    files, versions, findings = {}, {}, []
-    for record in db.iter_audit_records(svc.conn, file_id):
+    files, versions = {}, {}
+    findings = replay_records(svc, db.iter_audit_records(svc.conn, file_id), files, versions,
+                              use_hmac)
+    return files, versions, findings
+
+
+def replay_records(svc, records, files, versions, use_hmac=True):
+    """Apply individually authentic records to ``files`` and ``versions`` in place.
+
+    Returns the findings (deletions of versions no authentic record created).
+    """
+    findings = []
+    for record in records:
         if not svc.audit.authentic(record, use_hmac=use_hmac):
             continue
         details = json.loads(record["details"])
@@ -181,16 +192,22 @@ def expected_state(svc, use_hmac=True, file_id=None):
                     METADATA, UNKNOWN_VERSION_EVENT,
                     f"Audit record {record['seq']} deletes version {vno}, which no authentic "
                     "record created.", fid, vno, record["seq"]))
-    return files, versions, findings
+    return findings
 
 
 def _described(details):
     return {k: details.get(k) for k in ("object_id", "sha256", "size", "restored_from")}
 
 
-def check_metadata(svc, use_hmac=True, file_id=None):
-    """Compare database rows with the audited state; return a list of findings."""
-    files, versions, findings = expected_state(svc, use_hmac=use_hmac, file_id=file_id)
+def check_metadata(svc, use_hmac=True, file_id=None, expected=None):
+    """Compare database rows with the audited state; return a list of findings.
+
+    ``expected=(files, versions, findings)`` supplies an already reconstructed
+    state (incremental verification) instead of replaying the whole log.
+    """
+    if expected is None:
+        expected = expected_state(svc, use_hmac=use_hmac, file_id=file_id)
+    files, versions, findings = expected[0], expected[1], list(expected[2])
     if file_id is None:
         db_files = db.all_files(svc.conn)
         db_versions = db.all_versions(svc.conn)

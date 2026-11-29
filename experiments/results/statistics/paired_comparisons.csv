@@ -1,0 +1,9 @@
+A,B,Paired trials,Detected by A only,Detected by B only,Exact McNemar p
+V1,B0,870,304,0,6.14e-92
+V2,V1,870,134,0,9.18e-41
+V3,V2,870,130,0,1.47e-39
+V3,B0,870,568,0,2.07e-171
+BA,B0,870,270,0,1.05e-81
+V3,BA,870,358,60,9.27e-53
+V3A,V3,840,62,0,4.34e-19
+V3A,BA,840,330,0,9.14e-100

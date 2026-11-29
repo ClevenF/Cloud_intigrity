@@ -1,0 +1,228 @@
+Variant,Scope,Group,Detected,Trials,Rate (%),Wilson 95% low (%),Wilson 95% high (%)
+B0,all attacks,all,240,870,27.6,24.7,30.6
+V1,all attacks,all,544,870,62.5,59.3,65.7
+V2,all attacks,all,678,870,77.9,75.1,80.6
+V3,all attacks,all,808,870,92.9,91.0,94.4
+BA,all attacks,all,510,870,58.6,55.3,61.8
+V3A,all attacks,all,840,840,100.0,99.5,100.0
+B0,capability,A1,240,240,100.0,98.4,100.0
+B0,capability,A2,0,150,0.0,0.0,2.5
+B0,capability,A3,0,300,0.0,0.0,1.3
+B0,capability,A4,0,60,0.0,0.0,6.0
+B0,capability,A5,0,30,0.0,0.0,11.4
+B0,capability,C,0,90,0.0,0.0,4.1
+V1,capability,A1,240,240,100.0,98.4,100.0
+V1,capability,A2,120,150,80.0,72.9,85.6
+V1,capability,A3,136,300,45.3,39.8,51.0
+V1,capability,A4,20,60,33.3,22.7,45.9
+V1,capability,A5,0,30,0.0,0.0,11.4
+V1,capability,C,28,90,31.1,22.5,41.3
+V2,capability,A1,240,240,100.0,98.4,100.0
+V2,capability,A2,120,150,80.0,72.9,85.6
+V2,capability,A3,270,300,90.0,86.1,92.9
+V2,capability,A4,20,60,33.3,22.7,45.9
+V2,capability,A5,0,30,0.0,0.0,11.4
+V2,capability,C,28,90,31.1,22.5,41.3
+V3,capability,A1,240,240,100.0,98.4,100.0
+V3,capability,A2,150,150,100.0,97.5,100.0
+V3,capability,A3,300,300,100.0,98.7,100.0
+V3,capability,A4,60,60,100.0,94.0,100.0
+V3,capability,A5,0,30,0.0,0.0,11.4
+V3,capability,C,58,90,64.4,54.2,73.6
+BA,capability,A1,240,240,100.0,98.4,100.0
+BA,capability,A2,150,150,100.0,97.5,100.0
+BA,capability,A3,30,300,10.0,7.1,13.9
+BA,capability,A4,30,60,50.0,37.7,62.3
+BA,capability,A5,30,30,100.0,88.6,100.0
+BA,capability,C,30,90,33.3,24.5,43.6
+V3A,capability,A1,240,240,100.0,98.4,100.0
+V3A,capability,A2,150,150,100.0,97.5,100.0
+V3A,capability,A3,300,300,100.0,98.7,100.0
+V3A,capability,A4,60,60,100.0,94.0,100.0
+V3A,capability,A5,30,30,100.0,88.6,100.0
+V3A,capability,C,60,60,100.0,94.0,100.0
+B0,target,Files or digests,240,510,47.1,42.8,51.4
+B0,target,History only,0,360,0.0,0.0,1.1
+V1,target,Files or digests,360,510,70.6,66.5,74.4
+V1,target,History only,184,360,51.1,46.0,56.2
+V2,target,Files or digests,390,510,76.5,72.6,79.9
+V2,target,History only,288,360,80.0,75.6,83.8
+V3,target,Files or digests,450,510,88.2,85.1,90.7
+V3,target,History only,358,360,99.4,98.0,99.8
+BA,target,Files or digests,510,510,100.0,99.3,100.0
+BA,target,History only,0,360,0.0,0.0,1.1
+V3A,target,Files or digests,510,510,100.0,99.3,100.0
+V3A,target,History only,330,330,100.0,98.8,100.0
+B0,attack,modify_content (text),30,30,100.0,88.6,100.0
+B0,attack,modify_content (binary),30,30,100.0,88.6,100.0
+B0,attack,flip_byte (text),30,30,100.0,88.6,100.0
+B0,attack,flip_byte (binary),30,30,100.0,88.6,100.0
+B0,attack,delete_object (text),30,30,100.0,88.6,100.0
+B0,attack,delete_object (binary),30,30,100.0,88.6,100.0
+B0,attack,swap_objects (text),30,30,100.0,88.6,100.0
+B0,attack,swap_objects (binary),30,30,100.0,88.6,100.0
+B0,attack,substitute_reference (text),0,30,0.0,0.0,11.4
+B0,attack,substitute_reference (binary),0,30,0.0,0.0,11.4
+B0,attack,hide_deletion (text),0,30,0.0,0.0,11.4
+B0,attack,inject_version (text),0,30,0.0,0.0,11.4
+B0,attack,rollback_snapshot (text),0,30,0.0,0.0,11.4
+B0,attack,modify_record_naive (text),0,30,0.0,0.0,11.4
+B0,attack,delete_record_naive (text),0,30,0.0,0.0,11.4
+B0,attack,insert_record_naive (text),0,30,0.0,0.0,11.4
+B0,attack,reorder_records_naive (text),0,30,0.0,0.0,11.4
+B0,attack,truncate_tail (text),0,30,0.0,0.0,11.4
+B0,attack,modify_record_rechained (text),0,30,0.0,0.0,11.4
+B0,attack,delete_record_rechained (text),0,30,0.0,0.0,11.4
+B0,attack,append_forged_record (text),0,30,0.0,0.0,11.4
+B0,attack,reorder_records_rechained (text),0,30,0.0,0.0,11.4
+B0,attack,substitute_and_rechain (text),0,30,0.0,0.0,11.4
+B0,attack,substitute_with_audit_key (text),0,30,0.0,0.0,11.4
+B0,attack,erase_event_with_audit_key (text),0,30,0.0,0.0,11.4
+B0,attack,tamper_checkpoint (text),0,30,0.0,0.0,11.4
+B0,attack,truncate_log_and_checkpoints (text),0,30,0.0,0.0,11.4
+B0,attack,rollback_and_trim_checkpoints (text),0,30,0.0,0.0,11.4
+B0,attack,full_rewrite_all_keys (text),0,30,0.0,0.0,11.4
+V1,attack,modify_content (text),30,30,100.0,88.6,100.0
+V1,attack,modify_content (binary),30,30,100.0,88.6,100.0
+V1,attack,flip_byte (text),30,30,100.0,88.6,100.0
+V1,attack,flip_byte (binary),30,30,100.0,88.6,100.0
+V1,attack,delete_object (text),30,30,100.0,88.6,100.0
+V1,attack,delete_object (binary),30,30,100.0,88.6,100.0
+V1,attack,swap_objects (text),30,30,100.0,88.6,100.0
+V1,attack,swap_objects (binary),30,30,100.0,88.6,100.0
+V1,attack,substitute_reference (text),30,30,100.0,88.6,100.0
+V1,attack,substitute_reference (binary),30,30,100.0,88.6,100.0
+V1,attack,hide_deletion (text),30,30,100.0,88.6,100.0
+V1,attack,inject_version (text),30,30,100.0,88.6,100.0
+V1,attack,rollback_snapshot (text),0,30,0.0,0.0,11.4
+V1,attack,modify_record_naive (text),30,30,100.0,88.6,100.0
+V1,attack,delete_record_naive (text),30,30,100.0,88.6,100.0
+V1,attack,insert_record_naive (text),30,30,100.0,88.6,100.0
+V1,attack,reorder_records_naive (text),30,30,100.0,88.6,100.0
+V1,attack,truncate_tail (text),0,30,0.0,0.0,11.4
+V1,attack,modify_record_rechained (text),0,30,0.0,0.0,11.4
+V1,attack,delete_record_rechained (text),16,30,53.3,36.1,69.8
+V1,attack,append_forged_record (text),0,30,0.0,0.0,11.4
+V1,attack,reorder_records_rechained (text),0,30,0.0,0.0,11.4
+V1,attack,substitute_and_rechain (text),0,30,0.0,0.0,11.4
+V1,attack,substitute_with_audit_key (text),0,30,0.0,0.0,11.4
+V1,attack,erase_event_with_audit_key (text),20,30,66.7,48.8,80.8
+V1,attack,tamper_checkpoint (text),0,30,0.0,0.0,11.4
+V1,attack,truncate_log_and_checkpoints (text),28,30,93.3,78.7,98.2
+V1,attack,rollback_and_trim_checkpoints (text),0,30,0.0,0.0,11.4
+V1,attack,full_rewrite_all_keys (text),0,30,0.0,0.0,11.4
+V2,attack,modify_content (text),30,30,100.0,88.6,100.0
+V2,attack,modify_content (binary),30,30,100.0,88.6,100.0
+V2,attack,flip_byte (text),30,30,100.0,88.6,100.0
+V2,attack,flip_byte (binary),30,30,100.0,88.6,100.0
+V2,attack,delete_object (text),30,30,100.0,88.6,100.0
+V2,attack,delete_object (binary),30,30,100.0,88.6,100.0
+V2,attack,swap_objects (text),30,30,100.0,88.6,100.0
+V2,attack,swap_objects (binary),30,30,100.0,88.6,100.0
+V2,attack,substitute_reference (text),30,30,100.0,88.6,100.0
+V2,attack,substitute_reference (binary),30,30,100.0,88.6,100.0
+V2,attack,hide_deletion (text),30,30,100.0,88.6,100.0
+V2,attack,inject_version (text),30,30,100.0,88.6,100.0
+V2,attack,rollback_snapshot (text),0,30,0.0,0.0,11.4
+V2,attack,modify_record_naive (text),30,30,100.0,88.6,100.0
+V2,attack,delete_record_naive (text),30,30,100.0,88.6,100.0
+V2,attack,insert_record_naive (text),30,30,100.0,88.6,100.0
+V2,attack,reorder_records_naive (text),30,30,100.0,88.6,100.0
+V2,attack,truncate_tail (text),0,30,0.0,0.0,11.4
+V2,attack,modify_record_rechained (text),30,30,100.0,88.6,100.0
+V2,attack,delete_record_rechained (text),30,30,100.0,88.6,100.0
+V2,attack,append_forged_record (text),30,30,100.0,88.6,100.0
+V2,attack,reorder_records_rechained (text),30,30,100.0,88.6,100.0
+V2,attack,substitute_and_rechain (text),30,30,100.0,88.6,100.0
+V2,attack,substitute_with_audit_key (text),0,30,0.0,0.0,11.4
+V2,attack,erase_event_with_audit_key (text),20,30,66.7,48.8,80.8
+V2,attack,tamper_checkpoint (text),0,30,0.0,0.0,11.4
+V2,attack,truncate_log_and_checkpoints (text),28,30,93.3,78.7,98.2
+V2,attack,rollback_and_trim_checkpoints (text),0,30,0.0,0.0,11.4
+V2,attack,full_rewrite_all_keys (text),0,30,0.0,0.0,11.4
+V3,attack,modify_content (text),30,30,100.0,88.6,100.0
+V3,attack,modify_content (binary),30,30,100.0,88.6,100.0
+V3,attack,flip_byte (text),30,30,100.0,88.6,100.0
+V3,attack,flip_byte (binary),30,30,100.0,88.6,100.0
+V3,attack,delete_object (text),30,30,100.0,88.6,100.0
+V3,attack,delete_object (binary),30,30,100.0,88.6,100.0
+V3,attack,swap_objects (text),30,30,100.0,88.6,100.0
+V3,attack,swap_objects (binary),30,30,100.0,88.6,100.0
+V3,attack,substitute_reference (text),30,30,100.0,88.6,100.0
+V3,attack,substitute_reference (binary),30,30,100.0,88.6,100.0
+V3,attack,hide_deletion (text),30,30,100.0,88.6,100.0
+V3,attack,inject_version (text),30,30,100.0,88.6,100.0
+V3,attack,rollback_snapshot (text),30,30,100.0,88.6,100.0
+V3,attack,modify_record_naive (text),30,30,100.0,88.6,100.0
+V3,attack,delete_record_naive (text),30,30,100.0,88.6,100.0
+V3,attack,insert_record_naive (text),30,30,100.0,88.6,100.0
+V3,attack,reorder_records_naive (text),30,30,100.0,88.6,100.0
+V3,attack,truncate_tail (text),30,30,100.0,88.6,100.0
+V3,attack,modify_record_rechained (text),30,30,100.0,88.6,100.0
+V3,attack,delete_record_rechained (text),30,30,100.0,88.6,100.0
+V3,attack,append_forged_record (text),30,30,100.0,88.6,100.0
+V3,attack,reorder_records_rechained (text),30,30,100.0,88.6,100.0
+V3,attack,substitute_and_rechain (text),30,30,100.0,88.6,100.0
+V3,attack,substitute_with_audit_key (text),30,30,100.0,88.6,100.0
+V3,attack,erase_event_with_audit_key (text),30,30,100.0,88.6,100.0
+V3,attack,tamper_checkpoint (text),30,30,100.0,88.6,100.0
+V3,attack,truncate_log_and_checkpoints (text),28,30,93.3,78.7,98.2
+V3,attack,rollback_and_trim_checkpoints (text),0,30,0.0,0.0,11.4
+V3,attack,full_rewrite_all_keys (text),0,30,0.0,0.0,11.4
+BA,attack,modify_content (text),30,30,100.0,88.6,100.0
+BA,attack,modify_content (binary),30,30,100.0,88.6,100.0
+BA,attack,flip_byte (text),30,30,100.0,88.6,100.0
+BA,attack,flip_byte (binary),30,30,100.0,88.6,100.0
+BA,attack,delete_object (text),30,30,100.0,88.6,100.0
+BA,attack,delete_object (binary),30,30,100.0,88.6,100.0
+BA,attack,swap_objects (text),30,30,100.0,88.6,100.0
+BA,attack,swap_objects (binary),30,30,100.0,88.6,100.0
+BA,attack,substitute_reference (text),30,30,100.0,88.6,100.0
+BA,attack,substitute_reference (binary),30,30,100.0,88.6,100.0
+BA,attack,hide_deletion (text),30,30,100.0,88.6,100.0
+BA,attack,inject_version (text),30,30,100.0,88.6,100.0
+BA,attack,rollback_snapshot (text),30,30,100.0,88.6,100.0
+BA,attack,modify_record_naive (text),0,30,0.0,0.0,11.4
+BA,attack,delete_record_naive (text),0,30,0.0,0.0,11.4
+BA,attack,insert_record_naive (text),0,30,0.0,0.0,11.4
+BA,attack,reorder_records_naive (text),0,30,0.0,0.0,11.4
+BA,attack,truncate_tail (text),0,30,0.0,0.0,11.4
+BA,attack,modify_record_rechained (text),0,30,0.0,0.0,11.4
+BA,attack,delete_record_rechained (text),0,30,0.0,0.0,11.4
+BA,attack,append_forged_record (text),0,30,0.0,0.0,11.4
+BA,attack,reorder_records_rechained (text),0,30,0.0,0.0,11.4
+BA,attack,substitute_and_rechain (text),30,30,100.0,88.6,100.0
+BA,attack,substitute_with_audit_key (text),30,30,100.0,88.6,100.0
+BA,attack,erase_event_with_audit_key (text),0,30,0.0,0.0,11.4
+BA,attack,tamper_checkpoint (text),0,30,0.0,0.0,11.4
+BA,attack,truncate_log_and_checkpoints (text),0,30,0.0,0.0,11.4
+BA,attack,rollback_and_trim_checkpoints (text),30,30,100.0,88.6,100.0
+BA,attack,full_rewrite_all_keys (text),30,30,100.0,88.6,100.0
+V3A,attack,modify_content (text),30,30,100.0,88.6,100.0
+V3A,attack,modify_content (binary),30,30,100.0,88.6,100.0
+V3A,attack,flip_byte (text),30,30,100.0,88.6,100.0
+V3A,attack,flip_byte (binary),30,30,100.0,88.6,100.0
+V3A,attack,delete_object (text),30,30,100.0,88.6,100.0
+V3A,attack,delete_object (binary),30,30,100.0,88.6,100.0
+V3A,attack,swap_objects (text),30,30,100.0,88.6,100.0
+V3A,attack,swap_objects (binary),30,30,100.0,88.6,100.0
+V3A,attack,substitute_reference (text),30,30,100.0,88.6,100.0
+V3A,attack,substitute_reference (binary),30,30,100.0,88.6,100.0
+V3A,attack,hide_deletion (text),30,30,100.0,88.6,100.0
+V3A,attack,inject_version (text),30,30,100.0,88.6,100.0
+V3A,attack,rollback_snapshot (text),30,30,100.0,88.6,100.0
+V3A,attack,modify_record_naive (text),30,30,100.0,88.6,100.0
+V3A,attack,delete_record_naive (text),30,30,100.0,88.6,100.0
+V3A,attack,insert_record_naive (text),30,30,100.0,88.6,100.0
+V3A,attack,reorder_records_naive (text),30,30,100.0,88.6,100.0
+V3A,attack,truncate_tail (text),30,30,100.0,88.6,100.0
+V3A,attack,modify_record_rechained (text),30,30,100.0,88.6,100.0
+V3A,attack,delete_record_rechained (text),30,30,100.0,88.6,100.0
+V3A,attack,append_forged_record (text),30,30,100.0,88.6,100.0
+V3A,attack,reorder_records_rechained (text),30,30,100.0,88.6,100.0
+V3A,attack,substitute_and_rechain (text),30,30,100.0,88.6,100.0
+V3A,attack,substitute_with_audit_key (text),30,30,100.0,88.6,100.0
+V3A,attack,erase_event_with_audit_key (text),30,30,100.0,88.6,100.0
+V3A,attack,truncate_log_and_checkpoints (text),30,30,100.0,88.6,100.0
+V3A,attack,rollback_and_trim_checkpoints (text),30,30,100.0,88.6,100.0
+V3A,attack,full_rewrite_all_keys (text),30,30,100.0,88.6,100.0
