@@ -497,12 +497,12 @@ substitute_with_audit_key,20,2014,True,True,CP_RECORD_MISMATCH
 substitute_with_audit_key,20,2015,True,True,CP_RECORD_MISMATCH
 substitute_with_audit_key,20,2016,True,True,CP_RECORD_MISMATCH
 substitute_with_audit_key,20,2017,True,True,CP_RECORD_MISMATCH
-substitute_with_audit_key,20,2018,True,False,
+substitute_with_audit_key,20,2018,True,True,CP_RECORD_MISMATCH
 substitute_with_audit_key,20,2019,True,True,CP_RECORD_MISMATCH
 substitute_with_audit_key,20,2020,True,True,CP_RECORD_MISMATCH
 substitute_with_audit_key,20,2021,True,True,CP_RECORD_MISMATCH
 substitute_with_audit_key,20,2022,True,True,CP_RECORD_MISMATCH
-substitute_with_audit_key,20,2023,True,True,CP_RECORD_MISMATCH
+substitute_with_audit_key,20,2023,True,False,
 substitute_with_audit_key,20,2024,True,True,CP_RECORD_MISMATCH
 substitute_with_audit_key,20,2025,True,True,CP_RECORD_MISMATCH
 substitute_with_audit_key,20,2026,True,True,CP_RECORD_MISMATCH

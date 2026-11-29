@@ -1,9 +1,9 @@
 Size (bytes),Case,n,Median (ms),Mean (ms),p95 (ms)
-16384,1pct_lines_changed,20,0.579,0.592,0.836
-16384,all_lines_changed,20,8.566,9.124,11.461
-65536,1pct_lines_changed,20,2.756,2.895,3.923
-65536,all_lines_changed,20,36.625,39.456,48.693
-262144,1pct_lines_changed,20,12.100,14.343,22.165
-262144,all_lines_changed,20,144.315,146.383,171.612
-458752,1pct_lines_changed,20,32.684,33.669,37.814
-458752,all_lines_changed,20,281.163,288.993,329.518
+16384,1pct_lines_changed,20,0.900,0.802,1.045
+16384,all_lines_changed,20,11.272,11.202,13.421
+65536,1pct_lines_changed,20,2.842,3.130,4.195
+65536,all_lines_changed,20,43.342,43.181,50.961
+262144,1pct_lines_changed,20,18.948,19.353,22.669
+262144,all_lines_changed,20,172.815,177.181,214.721
+458752,1pct_lines_changed,20,41.139,44.356,64.917
+458752,all_lines_changed,20,305.022,305.025,334.882

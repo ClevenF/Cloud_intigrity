@@ -50,11 +50,14 @@ ablation evaluation under a capability-graded threat model with 24 simulated
 attacks. Over 870 attack trials, a hash-only baseline detected 27.6\% (all of
 them storage-only attacks) and the full framework 92.9\%, including 100\% of
 the attacks inside its threat model, with no false positives on 60 clean
-systems. The two undetected attack classes are undetectable by construction
-and show that the checkpoint store must be write-once. The framework added
-10--15\,ms per operation, 1.2--1.5$\times$ the baseline at 32\,MiB, mostly for
-writing a checkpoint after every operation; one checkpoint per 10 records
-reduces the cost of recording an event from 15.5 to 3.3\,ms.
+systems. An emulation of the base paper's anchored digests detected every
+attack on file contents or reference digests, even with every key stolen, but
+none of the 360 trials that tampered only with the history; with an immutable
+checkpoint store, our framework detected all 840 attacks that remained
+possible. The framework added 10--14\,ms per operation, 1.2--1.4$\times$ the
+baseline at 32\,MiB, mostly for writing a checkpoint after every operation;
+one checkpoint per 10 records reduces the cost of recording an event from
+16.7 to 4.5\,ms.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -101,8 +104,10 @@ three designed to succeed (Section~\ref{sec:threat}).
 over a hash-only baseline, false positives, the effect of the checkpoint
 interval, and latency, storage and memory overhead
 (Sections~\ref{sec:setup}--\ref{sec:results}).
-\item A comparison with the base paper (Section~\ref{sec:compare}) and an
-open prototype with 204 automated tests.
+\item A measured comparison with the base paper's integrity mechanism,
+emulated in the same harness, and with our framework on an immutable
+checkpoint store (Section~\ref{sec:compare}), plus an open prototype with 204
+automated tests.
 \end{enumerate}
 We do not claim new cryptography, and we do not address confidentiality,
 which~\cite{ahmed2026} provides; the two designs are complementary.
@@ -240,16 +245,29 @@ cover every attack in the threat model.
 \section{Experimental Setup}\label{sec:setup}
 
 \textbf{Platform.} All results come from one run of the experiment script
-(14.0\,min) on Windows~11, an AMD64 CPU with 12 logical cores, 15.3\,GiB RAM,
+(16.3\,min) on Windows~11, an AMD64 CPU with 12 logical cores, 15.3\,GiB RAM,
 Python 3.14.7 and SQLite 3.50.4 on a local SSD, at a recorded commit with no
-uncommitted code changes.
+uncommitted code changes. Trials are seeded, and the B0--V3 outcomes were
+identical, trial by trial, in three full runs; absolute timings varied between runs (e.g.\ 2.2--3.6\,s for
+the full check of 50,000 records), and every conclusion below holds in all
+three.
 
 \textbf{Variants.} B0 checks objects against the database digests only (the
 baseline). V1 adds the hash chain and metadata cross-check but ignores tags.
 V2 adds tag verification. V3 adds checkpoints (the full framework). All share
 one implementation with layers switched by flags. For performance, B0 is a
 standalone hash-only system with the same object store, hashing routine and
-SQLite settings and no versions, log or checkpoints.
+SQLite settings and no versions, log or checkpoints. Two further variants
+serve the comparison in Section~\ref{sec:compare}. \emph{BA} emulates the
+integrity mechanism of~\cite{ahmed2026}: each version's digest, and each
+authorised deletion, is registered in a store no attacker can modify;
+verification recomputes the digest of every registered live version and
+reports live versions that were never registered. This is generous
+to~\cite{ahmed2026}, which describes one registration per file and no update.
+\emph{V3A} is V3 checked against checkpoints copied before the attack, as a
+blockchain or WORM store would keep them; an attack that only alters the
+checkpoint store cannot be carried out against it and is excluded from its
+rates.
 
 \textbf{Detection workload.} Each trial builds a fresh seeded system of 4 files
 with 3 versions each (40-line text or 2,000-byte binary). Each file has a 50\%
@@ -271,25 +289,32 @@ peak Python heap.
 
 \begin{table}[t]
 \centering
-\caption{Detection rate by attacker capability (all workloads)}
+\caption{Detection rate (\%) by attacker capability and by attack target
+(all workloads). BA: base-paper mechanism; V3A: V3 with an immutable
+checkpoint store}
 \label{tab:detect}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lrrrr@{}}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Capability (trials) & B0 & V1 & V2 & V3 \\
+Attacks (trials) & B0 & V1 & V2 & V3 & BA & V3A \\
 \midrule
-A1 storage only (240) & 100.0 & 100.0 & 100.0 & 100.0 \\
-A2 + database (150) & 0.0 & 80.0 & 80.0 & 100.0 \\
-A3 + log rewrite, no key (300) & 0.0 & 45.3 & 90.0 & 100.0 \\
-A4 + audit key (60) & 0.0 & 33.3 & 33.3 & 100.0 \\
-C + checkpoint-store write (90) & 0.0 & 31.1 & 31.1 & 64.4 \\
-A5 every key and store (30) & 0.0 & 0.0 & 0.0 & 0.0 \\
+A1 storage only (240) & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 & 100.0 \\
+A2 + database (150) & 0.0 & 80.0 & 80.0 & 100.0 & 100.0 & 100.0 \\
+A3 + log, no key (300) & 0.0 & 45.3 & 90.0 & 100.0 & 10.0 & 100.0 \\
+A4 + audit key (60) & 0.0 & 33.3 & 33.3 & 100.0 & 50.0 & 100.0 \\
+C + checkpoints (90) & 0.0 & 31.1 & 31.1 & 64.4 & 33.3 & 100.0$^*$ \\
+A5 every key (30) & 0.0 & 0.0 & 0.0 & 0.0 & 100.0 & 100.0 \\
 \midrule
-All attacks (870) & 27.6 & 62.5 & 77.9 & 92.9 \\
-Within V3's threat model (780) & & & & 100.0 \\
+Files or digests (510) & 47.1 & 70.6 & 76.5 & 88.2 & 100.0 & 100.0 \\
+History only (360) & 0.0 & 51.1 & 80.0 & 99.4 & 0.0 & 100.0$^*$ \\
+\midrule
+All attacks (870) & 27.6 & 62.5 & 77.9 & 92.9 & 58.6 & 100.0$^*$ \\
+V3 threat model (780) & & & & 100.0 & & \\
 \bottomrule
-\end{tabular}
+\end{tabular}\\[2pt]
+{\scriptsize $^*$Excludes the 30 checkpoint-tampering trials, impossible
+against an immutable store.}
 \end{table}
 
 Table~\ref{tab:detect} summarises detection. B0 caught every storage-level
@@ -314,9 +339,11 @@ A2 and A4, where the missed attacks need checkpoints rather than tags.
 
 \textbf{Expected failures.} A rollback combined with deletion of the newer
 checkpoints (0/30) and a full rewrite with every key (0/30) went undetected
-by every variant, as predicted. Deleting the newest checkpoints together with
+by B0--V3, as predicted. Deleting the newest checkpoints together with
 the log tail was detected in 28/30 trials, but only by the metadata
-cross-check; the checkpoints do not protect against it.
+cross-check; the checkpoints do not protect against it. All three were
+detected by V3A, which reads the checkpoints from a store the attacker cannot
+change (Section~\ref{sec:compare}).
 
 \textbf{False positives.} No variant reported a finding on any of the 60
 clean systems (0/60 each). \textbf{H3 is supported for this workload}; by the
@@ -353,29 +380,28 @@ unprotected against truncation and rollback.
 \toprule
 Operation & 1\,KiB & 1\,MiB & 8\,MiB & 32\,MiB \\
 \midrule
-Upload & 3.42 / 13.14 & 4.87 / 15.55 & 15.82 / 28.58 & 49.62 / 64.83 \\
-Update & 4.56 / 16.65 & 5.54 / 18.15 & 16.75 / 27.57 & 53.19 / 64.55 \\
-Verify & 2.73 / 15.13 & 3.83 / 17.47 & 9.72 / 21.55 & 29.91 / 43.87 \\
-Ratio (verify) & 5.54$\times$ & 4.56$\times$ & 2.22$\times$ & 1.47$\times$ \\
+Upload & 4.73 / 18.38 & 5.78 / 18.70 & 17.37 / 29.68 & 52.38 / 63.82 \\
+Update & 4.78 / 17.35 & 6.31 / 16.76 & 17.06 / 28.96 & 54.51 / 65.37 \\
+Verify & 3.53 / 16.00 & 4.49 / 17.62 & 11.07 / 23.99 & 35.27 / 48.83 \\
+Ratio (verify) & 4.53$\times$ & 3.93$\times$ & 2.17$\times$ & 1.38$\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Across 1\,KiB--32\,MiB the added median latency stayed between 9.7 and
-15.2\,ms for every operation (Table~\ref{tab:latency}), so the relative
-overhead fell from 3.2--6.1$\times$ for files up to 1\,MiB to 1.2--1.5$\times$
-at 32\,MiB. \textbf{H4 is approximately supported:} update and verify added a
-flat 11--15\,ms, while the added cost of an upload rose from about 10\,ms to
-15\,ms at 8--32\,MiB. The bare SHA-256 re-hash of 32\,MiB took 26.9\,ms.
-Verifying a file with 50 stored versions of 64\,KiB took 33.6\,ms, against
-14.0\,ms for one.
+Across 1\,KiB--32\,MiB the added median latency stayed between 10.5 and
+13.7\,ms for every operation (Table~\ref{tab:latency}), so the relative
+overhead fell from 2.7--4.9$\times$ for files up to 1\,MiB to 1.2--1.4$\times$
+at 32\,MiB. \textbf{H4 is supported:} the added cost did not grow with file
+size for any operation. The bare SHA-256 re-hash of 32\,MiB took 30.4\,ms.
+Verifying a file with 50 stored versions of 64\,KiB took 40.9\,ms, against
+17.5\,ms for one.
 
 The event-recording experiment shows where the constant comes from. A plain
-database row cost 2.16\,ms and an audit record (chain + HMAC) 2.63\,ms, so the
-log itself added about 0.5\,ms. A durable checkpoint after every write raised
-this to 15.55\,ms; with one checkpoint per 10 or 100 records the median fell
-to 3.30 and 2.81\,ms, though every tenth operation still pays the full cost
-(p95 14.4\,ms at $I{=}10$).
+database row cost 3.29\,ms and an audit record (chain + HMAC) 3.95\,ms, so the
+log itself added about 0.7\,ms. A durable checkpoint after every write raised
+this to 16.70\,ms; with one checkpoint per 10 or 100 records the median fell
+to 4.54 and 4.24\,ms, though every tenth operation still pays the full cost
+(p95 15.1\,ms at $I{=}10$).
 
 \begin{figure}[t]
 \centering
@@ -385,19 +411,20 @@ to 3.30 and 2.81\,ms, though every tenth operation still pays the full cost
 \end{figure}
 
 History verification grew linearly with the number of records
-(Fig.~\ref{fig:chain}). For 50,000 records the hash chain alone took 802\,ms,
-adding HMAC 998\,ms (+24\%), checking 5,000 checkpoints 438\,ms, and the full
-history check 2.43\,s (about 49\,\textmu s per record).
+(Fig.~\ref{fig:chain}). For 50,000 records the hash chain alone took
+1.06\,s, adding HMAC 1.47\,s (+38\%), checking 5,000 checkpoints 0.73\,s, and
+the full history check 3.56\,s (about 71\,\textmu s per record; 2.2\,s in the
+fastest of our three runs).
 
 \subsection{Storage, memory and change detection}
 
-An audit record occupied 468 bytes of database space on average and a
+An audit record occupied 467 bytes of database space on average and a
 checkpoint 392 bytes. Including both, the framework stored 3,054 bytes of
 metadata per file against 389 for the baseline. Versions are full copies, so
 10 versions occupy 10$\times$ the file size. Peak Python heap stayed small:
 386\,KiB to verify a 32\,MiB file (streamed) and 4.1\,MiB to compare two
-512\,KiB texts. Comparing texts with 1\% of lines changed took 0.58\,ms at
-16\,KiB and 32.7\,ms at 448\,KiB (281\,ms with every line changed).
+512\,KiB texts. Comparing texts with 1\% of lines changed took 0.90\,ms at
+16\,KiB and 41.1\,ms at 448\,KiB (305\,ms with every line changed).
 
 \section{Comparison with the Base Paper}\label{sec:compare}
 
@@ -416,10 +443,10 @@ Integrity reference & SHA-256 of ciphertext, once per file, on Ethereum & SHA-25
 Updates, versions & not described & append-only, verified restore \\
 Change report & no & line/word level (text) \\
 History protection & on-chain events for registration and access control & every state change; truncation and rollback detected \\
-Trust anchor & blockchain (single-node Ganache in evaluation) & write-once checkpoint store (simulated) \\
+Trust anchor & blockchain (single-node Ganache in evaluation) & write-once checkpoint store (simulated; immutable in V3A) \\
 Adversary & honest-but-curious & graded A1--A5, incl.\ key theft \\
-Detection evaluation & 100\% of 500 challenges; no attack classes or false positives & 870 trials, 24 attacks, 60 clean systems, ablation \\
-Anchoring cost & 287.5\,ms Ganache, 15.3\,s Sepolia, 243,187 gas per file & event with checkpoint: 15.5\,ms at $I{=}1$, 3.3\,ms at $I{=}10$ (2.6\,ms without) \\
+Detection evaluation & 100\% of 500 challenges; no attack classes or false positives & 870 trials, 24 attacks, 60 clean systems, ablation, their mechanism emulated (BA) \\
+Anchoring cost & 287.5\,ms Ganache, 15.3\,s Sepolia, 243,187 gas per file & event with checkpoint: 16.7\,ms at $I{=}1$, 4.5\,ms at $I{=}10$ (4.0\,ms without) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -427,17 +454,24 @@ Anchoring cost & 287.5\,ms Ganache, 15.3\,s Sepolia, 243,187 gas per file & even
 Table~\ref{tab:compare} compares the two designs from the published
 description of~\cite{ahmed2026}; we did not run their system, and their costs
 were measured on different hardware, so the cost rows indicate orders of
-magnitude only. Two points stand out. First, their reported detection
-corresponds to our A1 class: recomputing a content digest against a trusted
-reference detects content modification, and all our variants do so in
-100\% of trials. What their evaluation does not show is behaviour when the
-database, the history or a key is compromised (A2--A5), which is where our
-ablation adds evidence. Second, their blockchain and our checkpoint store play
-the same role, a trust anchor outside the attacker's reach, and both are
-simulated in the evaluation (single-node Ganache, a local file). Because one
-checkpoint covers every record before it, our anchor can be written every
-$I$ operations rather than once per file, and a blockchain contract could
-itself serve as the checkpoint store. Our scheme provides no confidentiality;
+magnitude only.
+
+\textbf{Measured comparison.} The BA and V3A columns of
+Table~\ref{tab:detect} put both integrity mechanisms through the same 870
+attack trials. BA detected every attack that changed a file's contents, its
+reference digest or its set of versions (510/510), including the two that
+defeat V3, because its registry is out of every attacker's reach. It detected
+none of the 360 attacks that altered only the history: edited, deleted,
+reordered or forged audit records, truncated logs and erased events. It keeps
+no history to check. This agrees with the 100\% over 500 challenges reported
+in~\cite{ahmed2026}, which are content modifications in our A1 class, and
+shows what that figure does not cover. V3 detected 88.2\% of the first group
+and 99.4\% of the second. The two designs are complementary and combine
+directly: V3 checked against an immutable checkpoint store (V3A) detected all
+840 attacks that remained possible, with no false positives. The external
+store then holds one checkpoint per $I$ records, which covers every record
+before it, instead of one transaction per file or version, and a blockchain
+contract could serve as that store. Our scheme provides no confidentiality;
 it can run over the ciphertext objects of~\cite{ahmed2026}.
 
 \section{Discussion and Limitations}
@@ -450,8 +484,9 @@ recomputation useless without the key, and checkpoints (V3) are the only
 mechanism here that sees \emph{missing} history. Every class of attack that
 a weaker variant misses and a stronger one catches matches this reasoning.
 
-\textbf{The cost is durability, not cryptography.} HMAC added about 24\% to
-chain verification, and the whole log about 0.5\,ms to recording an event;
+\textbf{The cost is durability, not cryptography.} HMAC added 22--38\% to
+chain verification across our three runs, and the whole log about 0.7\,ms to
+recording an event;
 the dominant cost was synchronously writing a checkpoint. Interval $I{=}1$
 gives the strongest protection for about 13\,ms per write; larger intervals approach the cost of
 the log alone and leave up to $I{-}1$ records unanchored. A deployment can
@@ -460,8 +495,10 @@ tune $I$, or batch checkpoints in time as CloudTrail does~\cite{cloudtrail}.
 \textbf{Limitations.} (1)~The checkpoint store and keys are separate files on
 one machine; every checkpoint-based detection assumes they sit in another
 trust domain. (2)~An attacker who can delete checkpoints, or who holds every
-key and store, can present an authentic-looking past; no scheme avoids this
-without an anchor the attacker cannot change. (3)~One static HMAC key gives
+key and store, can present an authentic-looking past. An immutable checkpoint
+store removes this (V3A), but we emulated that store rather than deploying
+one, and likewise emulated the mechanism of~\cite{ahmed2026} from its
+description, not their implementation. (3)~One static HMAC key gives
 neither forward security~\cite{bellare1997,schneier1999,ma2009} nor public
 verifiability~\cite{ma2009,crosby2009}. (4)~Versions are full copies and
 change reports cover UTF-8 text only. (5)~The evaluation uses one machine,
@@ -477,9 +514,11 @@ HMAC-authenticated hash chain anchored by independent checkpoints, with
 verified restore and text change reports. Under a capability-graded threat
 model, a hash-only baseline caught 27.6\% of 870 attack trials and the full
 framework 92.9\%, including all attacks within its assumptions, with no false
-positives on 60 clean systems, for a roughly constant 10--15\,ms per
-operation. The undetectable cases show that the strength of the scheme rests
-on a write-once checkpoint store. Future work: use a blockchain or
+positives on 60 clean systems, for a roughly constant 10--14\,ms per
+operation. An emulation of the base paper's anchored digests detected every
+attack on file contents or digests but none on the history alone; with an
+immutable checkpoint store, our framework detected every attack that remained
+possible. Future work: use a blockchain or
 transparency log~\cite{rfc6962} as the checkpoint store and measure its cost,
 combine the framework with the encryption layer of~\cite{ahmed2026},
 signature-based checkpoints for public verifiability, delta-encoded versions,

@@ -14,7 +14,8 @@ reference [1] in the paper. The analysis is in
 
 ## Building the PDF
 
-[`paper.pdf`](paper.pdf) is a compiled preview: **5 pages**, built on
+[`paper.pdf`](paper.pdf) is a compiled preview: **6 pages** (the references end
+a third of the way down page 6), built on
 2026-11-29 with Tectonic 0.15 (XeTeX) using TeX Gyre Termes, a Times clone
 with the same metrics as the Times font IEEEtran uses under pdfLaTeX. Build the
 submission PDF with pdfLaTeX (Overleaf or a local TeX install) so the real
@@ -35,10 +36,11 @@ pdflatex main
 
 ## Checks before submitting
 
-1. **Page count.** Limit 6 pages including references; the preview is 5 pages,
-   so there is room for the author block and about half a page more. If a
-   revision runs over, shorten Section II (Related Work) or the
-   storage/memory paragraph in Section VII first.
+1. **Page count.** Limit 6 pages including references; the preview fills 5⅓
+   pages with placeholder authors, so real author names fit, with about
+   half a page to spare. If a revision runs over, shorten Section II (Related
+   Work) or the storage/memory paragraph in Section VII first; overflow
+   material belongs in the journal version (`docs/publication_plan.md`).
 2. **Authors.** Fill in the `\author` block, or leave it anonymous if the venue
    uses double-blind review. Also check whether the venue wants the guide
    listed as co-author.

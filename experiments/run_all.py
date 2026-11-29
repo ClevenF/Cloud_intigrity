@@ -74,6 +74,18 @@ INTERVAL_ATTACKS = ("truncate_tail", "rollback_snapshot", "substitute_with_audit
 OUT_OF_SCOPE_V3 = ("truncate_log_and_checkpoints", "rollback_and_trim_checkpoints",
                    "full_rewrite_all_keys")
 
+# Attacks whose end state differs from the authorised one in a file's contents, its
+# reference digest or its set of versions (every A1/A2 attack and these). All others
+# alter only the history (audit log, checkpoints), which BA has no record of.
+FILE_TARGET_BEYOND_A2 = ("substitute_and_rechain", "substitute_with_audit_key",
+                         "rollback_and_trim_checkpoints", "full_rewrite_all_keys")
+
+
+def attack_target(row):
+    if row["capability"] in ("A1", "A2") or row["attack"] in FILE_TARGET_BEYOND_A2:
+        return "Files or digests"
+    return "History only"
+
 
 def log(message):
     print(f"[{time.strftime('%H:%M:%S')}] {message}", flush=True)
@@ -233,6 +245,12 @@ def detection_tables(rows, interval_rows):
         row = {"Capability": capability}
         for v in VARIANTS:
             vs = [r for r in attacked if r["capability"] == capability and r["variant"] == v]
+            row[v] = _pct(sum(map(detected, vs)), len(vs))
+        by_capability.append(row)
+    for target in ("Files or digests", "History only"):
+        row = {"Capability": target}
+        for v in VARIANTS:
+            vs = [r for r in attacked if attack_target(r) == target and r["variant"] == v]
             row[v] = _pct(sum(map(detected, vs)), len(vs))
         by_capability.append(row)
 
