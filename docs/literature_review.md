@@ -6,15 +6,23 @@ listing, abstract or our reading of the base paper supports.
 
 ## 1. Base paper
 
-Imran et al. [1] check cloud data integrity by comparing coarse-grained
-provenance (file name, size, owner, location, operation timestamps, collected
-at client, middleware and server layers) with the metadata of the stored
-items. The provenance is kept as an XML file next to the data. The scheme
-deliberately avoids hashing, MACs, key generation and third-party auditors,
-and the authors present this as reducing overhead. The authors themselves
-acknowledge that the scheme cannot show *what* changed (coarse granularity).
-They suggest combining it with a fine-grained scheme such as PASS [8] and
-securing the provenance store. See [base_paper_analysis.md](base_paper_analysis.md).
+Ahmed, Zubair & Tawfik (Sci. Rep. 2026; [references.md](references.md), entry 1)
+build a privacy-preserving cloud store: AES-256-CBC with HMAC-SHA-256, ECIES
+key encapsulation, ECDSA signatures and Paillier-encrypted keywords. Their
+integrity mechanism registers one SHA-256 hash of each ciphertext (and a
+metadata hash) in an Ethereum `FileRegistry` contract and later compares the
+recomputed hash with it. Registration is a one-time transaction per file
+(287.5 ms on Ganache, 15.3 s on Sepolia). The adversary is honest-but-curious.
+They report 100% detection over 500 integrity challenges but no graded
+attackers, false-positive rates or ablation, and no version history or record
+of content changes. See [base_paper_analysis.md](base_paper_analysis.md).
+
+The first draft of this project was built on Imran et al. (PLOS ONE 2017),
+which checks integrity by comparing coarse-grained provenance with item
+metadata and avoids cryptography. It remains in the paper as related work on
+provenance-based checking; see [imran_2017_analysis.md](imran_2017_analysis.md).
+Reference numbers in the rest of this file follow the October 2026 draft
+(Imran et al. = [1]); the paper's own numbering is in `paper/ieee/refs.bib`.
 
 ## 2. Related work by theme
 

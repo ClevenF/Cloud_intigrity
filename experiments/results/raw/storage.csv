@@ -1,8 +1,8 @@
 metric,system,value
 metadata_bytes_per_file,baseline,389.12
-metadata_bytes_per_file,framework,3074.86
+metadata_bytes_per_file,framework,3054.38
 audit_records_per_file,framework,3.0
-db_bytes_per_audit_record,framework,467.3536
+db_bytes_per_audit_record,framework,467.7632
 logical_bytes_per_audit_record,framework,353.0
 bytes_per_checkpoint,framework,391.786
 stored_bytes_ratio_10_versions,framework,9.985439401769158

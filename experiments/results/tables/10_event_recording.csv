@@ -1,6 +1,6 @@
 Configuration,n,Median (ms),Mean (ms),p95 (ms)
-audit_cp_interval_1,300,11.751,12.050,14.482
-audit_cp_interval_10,300,2.620,3.810,13.831
-audit_cp_interval_100,300,2.463,2.828,4.166
-audit_no_checkpoint,300,1.994,2.229,3.443
-baseline_row,300,1.880,1.938,2.393
+audit_cp_interval_1,300,15.548,15.785,18.981
+audit_cp_interval_10,300,3.301,4.745,14.426
+audit_cp_interval_100,300,2.811,3.088,4.288
+audit_no_checkpoint,300,2.631,3.130,7.668
+baseline_row,300,2.156,2.299,3.182

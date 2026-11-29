@@ -1,63 +1,89 @@
 # Base paper analysis
 
-**Paper:** M. Imran, H. Hlavacs, I. U. Haq, B. Jan, F. A. Khan, A. Ahmad,
-"Provenance based data integrity checking and verification in cloud environments,"
-*PLOS ONE*, vol. 12, no. 5, e0177576, 2017. doi:10.1371/journal.pone.0177576
+**Paper:** H. M. A. Ahmed, S. Zubair, and M. Tawfik, "A privacy-preserving
+cloud storage framework with hybrid encryption, homomorphic keyword search,
+and blockchain-based integrity verification," *Scientific Reports*, vol. 16,
+art. 16697, 2026, doi:10.1038/s41598-026-48705-x. Received 25 Feb 2026,
+accepted 9 Apr 2026. Open access (CC BY-NC-ND 4.0).
 
-> **Source note.** This analysis was made from the publisher's HTML full text.
-> Tables 3–5 (hardware, comparisons) and Eq 1 (per-object cost) were not in the
-> extracted text and have **not** been reviewed. Before quoting anything below in
-> the paper, check it against the PDF.
+> **Source.** Read in full from the published PDF in
+> [`references/`](../references/). Page numbers below refer to that PDF.
+> The algorithm boxes (Algorithms 1–7) and the Solidity listings are images in
+> the PDF. Their content is described from the surrounding text only.
 
-## 1. What the paper actually does
+The earlier draft of this project used Imran et al. (2017) as its base paper.
+That analysis is kept in [imran_2017_analysis.md](imran_2017_analysis.md),
+and Imran et al. is cited in the paper as related work.
+
+## 1. What the paper does
 
 | Aspect | What the paper describes |
 |---|---|
-| Architecture | Three phases: **ProvRecorder** (collects provenance), **ProvManager** (stores it), **IntegrityTracker** (an "Integrity Service" web service with QueryProcessor, GetProvenance, ComputeProof, DeliverResults). |
-| Provenance capture | Interception in SOA middleware (builds on the authors' earlier Axis2/Mule work), at the client, middleware and server layers. |
-| What is recorded | Client: file name, size. Server: owner, file location. Middleware: service name, operation timestamps. The paper calls Table 2 only "a subset of the information collected." |
-| Granularity | Explicitly **coarse-grained** ("We calculate coarse grained provenance which keeps the computation overhead minimal"), stored using a link-based approach. |
-| Storage of provenance | XML file, grouped by layer and operation. "We chose to store XML files along with the original data because of ease of access and low computation overheard." |
-| Integrity decision | ComputeProof compares "the provenance information extracted in GetProvenance stage with the metadata of the original items." It gives **no formal decision rule**. |
-| Cryptography | **None.** The paper presents not needing key generation, hashing, MACs or a third-party auditor (TPA) as an advantage over PDP/POR-style schemes. |
-| Testbed | Eucalyptus private cloud with the Walrus storage service, a DataStore application, and three machines. |
-| Evaluation | Provenance collection time for 200–1000 objects ("when the numbers of objects are 200, elapsed time is 16 seconds"). About 1.8 KB storage per provenance item. An integrity test where metadata (owner, permissions, location, page count) was changed by hand, after which "misplaced, missing or changed data was highlighted." |
+| Goal | Confidentiality, searchability and integrity for outsourced cloud storage (p. 1) |
+| Architecture | Five layers: client, cryptographic, distributed storage (5 nodes, `SHA-256(fid‖i) mod 5`), blockchain, MySQL metadata (p. 7) |
+| Confidentiality | AES-256-CBC with HMAC-SHA-256 (encrypt-then-MAC, same key for both, HKDF planned), ECIES on brainpoolP256r1 for the AES key, Paillier (2048-bit) for keyword hashes (pp. 8–10) |
+| Authenticity | ECDSA (secp256k1) over SHA-256 of the plaintext file (p. 9) |
+| **Integrity mechanism** | `FileRegistry` smart contract stores `(owner, h_C, h_M, t, status)` with `h_C = SHA-256(ciphertext)` and `h_M = SHA-256(metadata)`. `verifyIntegrity` recomputes `h_C` and compares: VERIFIED / TAMPERED / NOT_FOUND (pp. 12–15) |
+| Contract functions | `registerFile`, `verifyIntegrity` (view, gas-free), `grantAccess`, `revokeAccess` (p. 14). No update or new-version function is described. |
+| Registration frequency | "blockchain registration constitutes a one-time operation per file rather than a per-access overhead" (p. 17) |
+| Audit trail | On-chain events `FileRegistered`, `AccessGranted`, `AccessRevoked` (Fig. 13, p. 24) |
+| Threat model | Honest-but-curious provider that "execute[s] protocols correctly" but tries to learn data. Blockchain assumed BFT with honest majority. Side channels, quantum and compromised clients excluded (p. 7) |
+| Testbed | Six Intel i5 3.6 GHz / 16 GB / Windows 11 PCs. Ganache single-node Ethereum (instant mining); 15 transactions on Sepolia; 300-node simulated overlay for TPA selection (p. 16) |
+| Implementation | Python 3.8+, about 2,000 lines; pycryptodome, tinyec, python-phe, ecdsa, web3.py, MySQL. Code on GitHub (p. 29) |
 
-## 2. Limitations the authors acknowledge
+## 2. Reported results (numbers to cite)
 
-These come from the paper itself and can be cited as such.
+| Metric | Value | Where |
+|---|---|---|
+| Encryption, 1 MB | 245.7 ± 18.4 ms (4.07 MB/s) | Table 5, Fig. 7 |
+| Decryption, 1 MB | 198.3 ± 15.2 ms | Table 5 |
+| Storage overhead | 7.3% mean, 5.2% asymptotic > 10 MB | Fig. 14 |
+| `registerFile` | 243,187 gas; 287.5 ± 42.3 ms on Ganache; 15.3 ± 4.7 s on Sepolia | Tables 3, 4 |
+| `verifyIntegrity` | 12.3 ± 2.1 ms on Ganache; 1.1 ± 0.4 s on Sepolia (RPC round trip) | Tables 3, 4 |
+| Throughput | 85 TPS per group (Ganache) | p. 17 |
+| Keyword search, 100 files | 847 ms (Paillier decryption 87.7%) | p. 23 |
+| Tamper detection | "100% success in detecting tampered data across 500 integrity challenges" | Discussion, p. 25 |
+| Traceability | "correct identification of malicious actors in all 50 simulated attack scenarios", mean 1.2 s | p. 25 |
+| Collusion resistance | R_c = 0.0491 vs. predicted 0.0488 | p. 25 |
 
-- **A1 Coarse granularity.** "we will not be able to find the exact word added to the original document". The scheme shows *that* something changed, not *what* changed.
-- **A2 Where provenance is stored.** Keeping the XML next to the data was a deliberate choice for ease of access. The authors frame the downside in terms of robustness, not as an adversarial threat.
-- **A3 Evaluation conditions.** Modifications were made by hand in a private testbed.
+## 3. Limitations the authors acknowledge
 
-Future work the authors suggest:
+- **L1 Ganache is optimistic.** Instant mining in a single-node network; production latency would be 1–3 s (Fabric) to 12–30 s (mainnet) (pp. 16–17).
+- **L2 Consensus-delay race.** Between upload and hash anchoring "an adversary with network-level access could substitute file content before hash registration completes"; a commit-reveal pre-registration is proposed, not implemented (p. 26).
+- **L3 Static adversaries.** Honest-but-curious, static coalitions; adaptive adversaries and Byzantine consensus manipulation are outside the threat model (pp. 25–26).
+- **L4 GDPR erasure** conflicts with blockchain immutability (p. 28).
+- **L5 Key separation.** The AES key is also the HMAC key; HKDF is future work (p. 10).
+- **L6 Post-quantum** vulnerability of ECC and Paillier (p. 28).
+- **L7 Metadata privacy** (sizes, timestamps, access patterns) is observable (p. 28).
+- In their own literature review they note that blockchain-integrity work "neglects adaptive adversary models ... selectively corrupting off-chain data synchronized with on-chain hashes" (p. 2), and that no study verifies "immutable audit logs" for compliance (p. 7).
 
-- **F1** Combine with a fine-grained scheme such as PASS to form a hybrid approach.
-- **F2** Use Akhtar et al.'s secure-provenance mechanism "as an extension to our work for securing the provenance storage."
+## 4. Gaps we identified independently
 
-## 3. Gaps we identified independently
+These are **our** observations, based on the paper's description. We have
+not run their code. The paper must present them as our reading.
 
-These are **our** observations. They are not claims made by the authors, and they must be presented that way.
+- **G1 Integrity covers registration-time state only.** One hash per file is registered once. The paper describes no way to anchor a legitimate update, keep versions, or restore an earlier version, so after an authorised change the on-chain reference no longer describes the current content.
+- **G2 No operation history for content.** The on-chain events record registration and access-control changes. Uploads of new content, restores, deletions and verifications are not recorded, so tampering with the *history* (deleting, reordering or truncating events, rollback to an older consistent state) is not addressed.
+- **G3 No change report.** A TAMPERED result says that something changed, not what.
+- **G4 Detection is not evaluated against graded attackers.** "500 integrity challenges" and "50 simulated attack scenarios" are reported without attack types, attacker capabilities, false-positive rates or an ablation of which mechanism detects what.
+- **G5 Anchoring cost per file.** Each registration is a blockchain transaction (287.5 ms on Ganache, 15.3 s on Sepolia, 243,187 gas). The cost cannot be amortised over many operations.
+- **G6 The evaluated anchor is simulated.** Immutability rests on Ganache, a single node under the experimenter's control. This is the same kind of assumption our checkpoint store makes, and both papers should say so.
 
-- **G1 No cryptographic binding to file content.** Integrity is judged by comparing metadata attributes such as name, size, owner, location and timestamps. A content change that leaves those attributes unchanged (for example, a same-size byte substitution) is not shown to be detected. *This is an inference from the description; we have not tested it on their system.*
-- **G2 Provenance is not tamper-evident.** The XML carries no MAC, signature or hash chain. Anyone with write access to the storage location can change both the data and its provenance consistently. F2 points in this direction without implementing it.
-- **G3 No protection of ordering or completeness.** Nothing detects deleted, inserted, reordered or truncated provenance entries, or a rollback to an older consistent state.
-- **G4 No detection metrics.** The paper reports no detection rate, false positives or false negatives, no systematic tampering scenarios, and no quantitative baseline comparison.
-- **G5 No version preservation.** Earlier contents cannot be restored or compared. Provenance records *that* operations happened but keeps no copy of the content.
+## 5. What this means for our paper
 
-## 4. What this means for our project
+1. **Scope.** Ahmed et al. address confidentiality, search and integrity. We address **integrity and history only**; confidentiality is out of scope. The two are complementary: our checks can run over ciphertext objects.
+2. **Positioning.** Their blockchain anchor and our checkpoint store play the same role: a trust anchor outside the attacker's reach. We anchor the **whole authenticated operation history** (every version's digest is bound into it) and amortise anchoring over *I* records, instead of anchoring one hash per file at registration.
+3. **Comparison is qualitative plus order-of-magnitude.** We did not reimplement their system. Cost figures are from different hardware and must be labelled "reported" vs. "measured".
+4. **Their reported detection maps to our A1 class.** Recomputing a content hash against a trusted reference detects content modification; our B0 and all variants detect A1 attacks 100% too. What their evaluation does not show is behaviour under database, log and key compromise (A2–A5), which is where our ablation adds evidence.
+5. **Our checkpoint store could be a blockchain.** Writing checkpoints to a contract like `FileRegistry` at interval *I* would combine their anchor with our history; measuring that is future work.
 
-1. **Our Phase 1 is not a reproduction of the base paper.** The paper deliberately avoids hashing, while our Phase 1 uses conventional SHA-256 reference-digest verification. This makes Phase 1 the **baseline** for Phase 6. We cannot run the original system (Eucalyptus/Walrus with middleware interception), so any comparison with the paper itself is *qualitative*, based on capabilities, and the paper must say so.
-2. **Recording an operation history is not new by itself.** The base paper already does this, so our contribution has to be what it lacks: content-bound digests (G1), tamper-evident authenticated history (G2, G3), fine-grained diffs (A1, F1), version restore (G5), and measured detection rates (G4).
-3. **Refined problem statement (draft).** Provenance-based integrity checking, as in Imran et al. (2017), records an operation history but neither binds that history to file content nor protects it against an attacker who can write to the store. We examine whether content digests, versioning and an HMAC-authenticated hash-chained log with independent checkpoints can detect file *and* history tampering at low overhead.
-4. **Novelty, as resolved in Phase 7.** Secure audit logs with hash chains and MACs [Schneier–Kelsey, Crosby–Wallach], secure provenance [Hasan et al.] and signed log digests in production [AWS CloudTrail] are established. The contribution is therefore stated as an integration plus a capability-graded ablation evaluation, not as a new mechanism. See [literature_review.md](literature_review.md).
+## 6. Mapping gaps to our framework
 
-## 5. Mapping gaps to phases
-
-| Gap / limitation | Addressed in |
+| Gap | Addressed by |
 |---|---|
-| G1 content binding | Phase 1 (SHA-256 reference digests) |
-| A1, F1 fine granularity; G5 versions | Phase 2 |
-| G2, G3 tamper-evident history | Phases 3–4 |
-| A3, G4 evaluation | Phases 5–6 |
+| G1 registration-time only | Append-only versions; each version's digest is bound into the log |
+| G2 no content history | HMAC-authenticated hash-chained log of every state change; checkpoints against truncation and rollback |
+| G3 no change report | Line- and word-level comparison of verified text versions |
+| G4 no graded evaluation | 24 attacks, A1–A5, 870 trials, 60 clean systems, 4-variant ablation |
+| G5 per-file anchoring cost | Checkpoint interval *I* amortises anchoring over many records |
+| G6 simulated anchor | Stated as an assumption; two attacks that exploit a deletable anchor are included and succeed |

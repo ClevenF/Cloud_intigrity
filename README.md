@@ -1,8 +1,11 @@
 # Tamper-Evident Cloud Data Integrity Framework
 
 Research prototype for **"A Lightweight Tamper-Evident Framework for Cloud Data
-Integrity Verification and Violation Tracking"**. It extends the provenance-based
-integrity checking of Imran et al. (PLOS ONE, 2017) with:
+Integrity Verification and Violation Tracking"**. Its base paper is Ahmed,
+Zubair & Tawfik (Scientific Reports, 2026), which anchors one SHA-256 hash per
+file on an Ethereum smart contract. This project concentrates on the integrity
+side and adds what that design leaves open: a protected history of every change,
+versions, change reports, and an evaluation under graded attackers. It provides:
 
 - **SHA-256 file integrity verification.** Detects modified, missing and
   unreadable files.
@@ -22,7 +25,7 @@ integrity checking of Imran et al. (PLOS ONE, 2017) with:
 | Phases 1–9 | implemented, tested and documented |
 | Automated tests | `python -m pytest`, 204 tests |
 | Experiments | `python -m experiments.run_all`; results in `experiments/results/` |
-| Paper draft | [`paper/paper.md`](paper/paper.md) |
+| Paper | IEEE LaTeX source [`paper/ieee/`](paper/ieee/) (submission version); readable copy [`paper/paper.md`](paper/paper.md) |
 
 ---
 
@@ -195,7 +198,8 @@ tests/                     pytest suite (204 tests)
 scripts/                   demo.py, make_architecture_diagram.py, make_workflow_diagrams.py
 docs/                      base_paper_analysis, threat_model, architecture, literature_review,
                            experiments, references, figures/
-paper/paper.md             research-paper draft
+paper/ieee/                IEEE conference LaTeX source (main.tex, refs.bib, figures/)
+paper/paper.md             readable Markdown copy of the paper
 references/                base paper (Ahmed, Zubair & Tawfik, Sci. Rep. 2026)
 ```
 
