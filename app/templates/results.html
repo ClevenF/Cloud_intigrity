@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Experiment results - Integrity Verifier{% endblock %}
+{% block content %}
+<h1 class="h4">Experiment results</h1>
+<p class="text-body-secondary small">
+  Measured results produced by <code>python -m experiments.run_all</code> on this machine. Nothing here is typed in by hand:
+  tables are read from <code>experiments/results/tables/</code> and figures from <code>experiments/results/figures/</code>.
+</p>
+
+{% if environment %}
+<div class="card mb-3"><div class="card-body py-2 small">
+  <strong>Environment:</strong>
+  {% for k, v in environment.items() %}{{ k }}: <code>{{ v }}</code>{{ " · " if not loop.last }}{% endfor %}
+</div></div>
+{% endif %}
+
+{% if not figures and not tables %}
+  <div class="alert alert-info">No results yet. Run <code>python -m experiments.run_all</code> from the project root, then reload this page.</div>
+{% endif %}
+
+{% for t in tables %}
+  <h2 class="h6 mt-4 text-capitalize">{{ t.name }}</h2>
+  <div class="table-responsive">
+    <table class="table table-sm table-striped bg-body small">
+      <thead><tr>{% for h in t.header %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in t.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+{% endfor %}
+
+{% if figures %}
+<h2 class="h5 mt-4">Figures</h2>
+<div class="row g-3">
+  {% for f in figures %}
+    <div class="col-lg-6">
+      <figure class="mb-0">
+        <img class="results-figure" src="{{ url_for('main.result_figure', name=f) }}" alt="{{ f[:-4]|replace('_', ' ') }}" loading="lazy">
+        <figcaption class="small text-body-secondary text-capitalize">{{ f[:-4]|replace("_", " ") }}</figcaption>
+      </figure>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,80 @@
+"""Detection trials: build a system, attack it, check it with every variant.
+
+Variants (all share the same stored data; they differ only in which
+verification layers run):
+
+    B0  baseline     file integrity only: objects vs. reference digests in the DB
+                     (the Phase 1 mechanism; the conventional approach)
+    V1  + chain      B0 + audit hash chain + metadata cross-check, without HMAC
+    V2  + HMAC       V1 with HMAC-SHA-256 authentication of every record
+    V3  + checkpoint V2 + independent authenticated checkpoints (full framework)
+
+An attack counts as detected by a variant if that variant reports at least one
+finding. A clean (unattacked) system must produce no finding in any variant;
+any finding there is a false positive.
+"""
+import random
+from dataclasses import dataclass, field
+
+from app.checks import run_system_check
+
+from .attacks import AttackNotApplicable, Target, close_connections
+from .env import build_env
+
+VARIANTS = {
+    "B0": {"use_audit": False},
+    "V1": {"use_hmac": False, "use_checkpoints": False},
+    "V2": {"use_checkpoints": False},
+    "V3": {},
+}
+VARIANT_TITLES = {
+    "B0": "Baseline (SHA-256 reference digests)",
+    "V1": "+ hash chain and metadata cross-check",
+    "V2": "+ HMAC authentication",
+    "V3": "+ independent checkpoints (full)",
+}
+
+
+@dataclass
+class TrialResult:
+    attack_id: str
+    seed: int
+    description: str
+    detected: dict = field(default_factory=dict)       # variant -> bool
+    layers: dict = field(default_factory=dict)         # variant -> sorted layer names
+    codes: dict = field(default_factory=dict)          # variant -> sorted finding codes
+    applicable: bool = True
+
+
+def run_trial(attack, root, seed, interval=1, workload=None, variants=VARIANTS):
+    """Run one trial. ``attack=None`` runs a clean system (false-positive check)."""
+    workload = dict(workload or {})
+    needs_snapshot = bool(attack and attack.needs_snapshot)
+    env, snapshot = build_env(root, seed, interval=interval,
+                              snapshot_at=workload.pop("snapshot_at", 0.5) if needs_snapshot else None,
+                              **workload)
+    attack_id = attack.id if attack else "none"
+    try:
+        env.close()  # the attacker works on the files, not through our connection
+        description = "no attack"
+        if attack is not None:
+            target = Target(env.db_path, env.storage_dir, env.checkpoint_path,
+                            audit_key=env.audit_key, checkpoint_key=env.checkpoint_key,
+                            snapshot_dir=str(snapshot) if snapshot else None)
+            rng = random.Random(f"{attack.id}:{seed}")
+            try:
+                description = attack.func(target, rng)
+            except AttackNotApplicable as exc:
+                return TrialResult(attack_id, seed, str(exc), applicable=False)
+            finally:
+                close_connections()
+        svc = env.open()
+        result = TrialResult(attack_id, seed, description)
+        for name, options in variants.items():
+            report = run_system_check(svc, record=False, **options)
+            result.detected[name] = not report.ok
+            result.layers[name] = sorted({f.layer for f in report.findings})
+            result.codes[name] = sorted({f.code for f in report.findings})
+        return result
+    finally:
+        env.destroy()

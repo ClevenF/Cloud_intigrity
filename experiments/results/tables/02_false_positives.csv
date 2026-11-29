@@ -1,0 +1,9 @@
+Workload,Variant,Variant description,Clean trials,False positives,False-positive rate
+text,B0,Baseline (SHA-256 reference digests),30,0,0.0% (0/30)
+text,V1,+ hash chain and metadata cross-check,30,0,0.0% (0/30)
+text,V2,+ HMAC authentication,30,0,0.0% (0/30)
+text,V3,+ independent checkpoints (full),30,0,0.0% (0/30)
+binary,B0,Baseline (SHA-256 reference digests),30,0,0.0% (0/30)
+binary,V1,+ hash chain and metadata cross-check,30,0,0.0% (0/30)
+binary,V2,+ HMAC authentication,30,0,0.0% (0/30)
+binary,V3,+ independent checkpoints (full),30,0,0.0% (0/30)

@@ -1,0 +1,6 @@
+operation,peak_kib
+upload_32MiB,2177.751953125
+verify_32MiB,386.072265625
+verify_chain_10000_records,7.55078125
+full_history_check_10000_records,178.2578125
+diff_512KiB_text,4154.806640625

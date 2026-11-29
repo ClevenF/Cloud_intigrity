@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import event_badge, details_list, pager %}
+{% block title %}Security events - Integrity Verifier{% endblock %}
+{% block content %}
+<h1 class="h4">Security events</h1>
+<p class="text-body-secondary small">
+  Integrity violations found during verification (tampered, missing or unreadable versions, refused restores) and
+  the results of system checks. These come from the audit log, so they are tamper-evident as well.
+</p>
+{% if rows %}
+<div class="table-responsive">
+  <table class="table table-sm align-middle bg-body">
+    <thead><tr><th>#</th><th>Time</th><th>Event</th><th>File</th><th>Ver.</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set d = details(r.details) %}
+      <tr class="{{ 'table-danger' if r.event_type == 'integrity_violation' or (r.event_type == 'system_check' and not d.ok) }}">
+        <td>{{ r.seq }}</td>
+        <td class="small text-nowrap">{{ r.timestamp|utc }}</td>
+        <td>{{ event_badge(r.event_type) }}</td>
+        <td class="small">{% if r.file_id %}<a href="{{ url_for('main.file_detail', file_id=r.file_id) }}">{{ names.get(r.file_id, r.file_id[:8] ~ "…") }}</a>{% else %}-{% endif %}</td>
+        <td>{{ r.version_no or "-" }}</td>
+        <td>{{ details_list(d) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pager(page, pages, "main.security_events") }}
+{% else %}
+<p class="text-body-secondary">No security events recorded.</p>
+{% endif %}
+{% endblock %}

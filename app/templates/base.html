@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Integrity Verifier{% endblock %}</title>
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+        crossorigin="anonymous">
+  <style>
+    .digest { font-family: ui-monospace, Consolas, monospace; font-size: .85em; word-break: break-all; }
+    .diff { font-family: ui-monospace, Consolas, monospace; font-size: .85em; }
+    .diff td { padding: 0 .5rem; vertical-align: top; }
+    .diff .no { color: var(--bs-secondary-color); text-align: right; user-select: none; width: 1%; white-space: nowrap; }
+    .diff .marker { user-select: none; width: 1%; }
+    .diff .text { white-space: pre-wrap; word-break: break-all; }
+    .diff .row-delete, .diff .row-change-old { background: #ffebe9; }
+    .diff .row-insert, .diff .row-change-new { background: #e6ffec; }
+    .diff .row-change-old .hl { background: #ffb3ad; }
+    .diff .row-change-new .hl { background: #9be9a8; }
+    .diff .row-skip td { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); font-style: italic; }
+    .details-json { font-family: ui-monospace, Consolas, monospace; font-size: .78em; word-break: break-all; }
+    .layer-card .card-header { font-weight: 600; }
+    .results-figure { max-width: 100%; height: auto; border: 1px solid var(--bs-border-color); border-radius: .375rem; background: #fff; }
+  </style>
+</head>
+<body class="bg-body-tertiary">
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url_for('main.index') }}">Integrity Verifier</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainnav"
+            aria-controls="mainnav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainnav">
+      {% set nav = [
+        ("main.index", "Files"),
+        ("main.integrity_page", "System check"),
+        ("main.audit_log", "Audit log"),
+        ("main.checkpoints_page", "Checkpoints"),
+        ("main.security_events", "Security events"),
+        ("main.results_page", "Experiment results"),
+      ] %}
+      <ul class="navbar-nav me-auto">
+        {% for endpoint, label in nav %}
+          <li class="nav-item">
+            <a class="nav-link {{ 'active' if request.endpoint == endpoint }}"
+               {{ 'aria-current=page' if request.endpoint == endpoint }}
+               href="{{ url_for(endpoint) }}">{{ label }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+      <span class="navbar-text small">Tamper-evident integrity verification prototype</span>
+    </div>
+  </div>
+</nav>
+<main class="container pb-5">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+</body>
+</html>

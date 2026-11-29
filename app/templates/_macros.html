@@ -1,0 +1,64 @@
+{% macro status_badge(status) -%}
+  {%- set styles = {"INTACT": "success", "MODIFIED": "danger", "MISSING": "danger", "ERROR": "warning"} -%}
+  {%- if status -%}
+    <span class="badge text-bg-{{ styles.get(status, 'secondary') }}" title="{{ explain_status(status) }}">{{ status }}</span>
+  {%- else -%}
+    <span class="badge text-bg-secondary" title="{{ explain_status(none) }}">NOT VERIFIED</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro finding_text(f) -%}
+  {%- set e = explain(f.code, f.message) -%}
+  <strong>{{ e.headline }}.</strong> {{ e.meaning }}
+  {%- if e.action %} <em>{{ e.action }}</em>{% endif %}
+  <div class="small text-body-secondary">Technical detail: <code>{{ f.code }}</code> {{ f.message }}</div>
+{%- endmacro %}
+
+{% macro version_badge(version) -%}
+  {%- if version.deleted_at -%}
+    <span class="badge text-bg-light border" title="Deleted by an authorised request">DELETED</span>
+  {%- else -%}
+    {{ status_badge(version.last_status) }}
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro event_badge(event_type) -%}
+  {%- set styles = {"integrity_violation": "danger", "system_check": "dark", "version_deleted": "secondary",
+                    "verification": "success", "legacy_import": "warning"} -%}
+  <span class="badge text-bg-{{ styles.get(event_type, 'primary') }}">{{ event_type }}</span>
+{%- endmacro %}
+
+{% macro details_list(d) -%}
+  <span class="details-json">
+  {%- for key, value in d.items() -%}
+    {%- if value is mapping -%}
+      {{ key }}={ {%- for k, v in value.items() %}{{ k }}: {{ v }}{{ ", " if not loop.last }}{% endfor -%} }
+    {%- else -%}
+      {{ key }}={{ value if value is not none else "null" }}
+    {%- endif -%}
+    {{ " · " if not loop.last }}
+  {%- endfor -%}
+  </span>
+{%- endmacro %}
+
+{% macro post_button(action, label, style="btn-outline-primary", confirm=None) -%}
+  <form method="post" action="{{ action }}" class="d-inline"
+        {%- if confirm %} onsubmit="return confirm({{ confirm|tojson|forceescape }})"{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn {{ style }} btn-sm" type="submit">{{ label }}</button>
+  </form>
+{%- endmacro %}
+
+{% macro pager(page, pages, endpoint) -%}
+  {%- if pages > 1 -%}
+  <nav aria-label="Pages">
+    <ul class="pagination pagination-sm">
+      <li class="page-item {{ 'disabled' if page <= 1 }}">
+        <a class="page-link" href="{{ url_for(endpoint, page=page - 1, **kwargs) }}">Newer</a></li>
+      <li class="page-item disabled"><span class="page-link">Page {{ page }} of {{ pages }}</span></li>
+      <li class="page-item {{ 'disabled' if page >= pages }}">
+        <a class="page-link" href="{{ url_for(endpoint, page=page + 1, **kwargs) }}">Older</a></li>
+    </ul>
+  </nav>
+  {%- endif -%}
+{%- endmacro %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_button, finding_text %}
+{% block title %}Checkpoints - Integrity Verifier{% endblock %}
+{% block content %}
+<h1 class="h4">Independent checkpoints</h1>
+{% if not enabled %}
+  <div class="alert alert-warning">Checkpoints are disabled (<code>CHECKPOINTS_ENABLED = False</code>).
+    Truncation and rollback of the audit log cannot be detected in this configuration.</div>
+{% else %}
+<p class="text-body-secondary small">
+  A checkpoint records the audit log's newest record number and hash. Checkpoints are stored outside the database in
+  an append-only file, authenticated with a <em>separate</em> key. If the log later becomes shorter than a checkpoint,
+  or a checkpointed record changes, the history was truncated, rolled back or rewritten.
+  A checkpoint is written automatically whenever at least {{ interval }} new audit record(s) exist.
+</p>
+<dl class="row small">
+  <dt class="col-sm-3">Checkpoint file</dt><dd class="col-sm-9 digest">{{ path }}</dd>
+  <dt class="col-sm-3">Audit-log head</dt>
+  <dd class="col-sm-9">{% if head %}record {{ head.seq }} <span class="digest">{{ head.record_hash[:16] }}&hellip;</span>{% else %}empty log{% endif %}</dd>
+</dl>
+
+{% if report.ok %}
+  <div class="alert alert-success py-2"><strong>Checkpoints verified:</strong> {{ report.checkpoints }} checkpoint(s), all
+    authentic and consistent with the audit log. {{ report.unanchored_records }} record(s) are newer than the latest checkpoint.</div>
+{% else %}
+  <div class="alert alert-danger py-2"><strong>Checkpoint verification failed:</strong>
+    the history or its checkpoints were changed after they were written.
+    <ul class="mb-0 mt-1">{% for f in report.findings %}<li class="mb-1">{{ finding_text(f) }}</li>{% endfor %}</ul>
+  </div>
+{% endif %}
+
+<div class="mb-3">{{ post_button(url_for('main.create_checkpoint'), "Write checkpoint now", "btn-primary") }}</div>
+
+<h2 class="h6">Latest checkpoints (newest first, up to 100)</h2>
+{% if entries %}
+<div class="table-responsive">
+<table class="table table-sm bg-body">
+  <thead><tr><th>#</th><th>Created</th><th>Covers record</th><th>Record hash</th><th>Checkpoint hash</th></tr></thead>
+  <tbody>
+  {% for c in entries %}
+    {% if c.malformed is defined %}
+      <tr class="table-danger"><td colspan="5" class="digest">Malformed line: {{ c.malformed[:120] }}</td></tr>
+    {% else %}
+      <tr>
+        <td>{{ c.cp_no }}</td>
+        <td class="small">{{ c.created_at|utc }}</td>
+        <td>{{ c.seq }}</td>
+        <td class="digest">{{ (c.record_hash or "")[:16] }}&hellip;</td>
+        <td class="digest">{{ (c.cp_hash or "")[:16] }}&hellip;</td>
+      </tr>
+    {% endif %}
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="text-body-secondary">No checkpoints yet.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

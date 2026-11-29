@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Compare v{{ old.version_no }} and v{{ new.version_no }} - {{ file.original_name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('main.file_detail', file_id=file.id) }}">&larr; {{ file.original_name }}</a></p>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <h1 class="h5 card-title">v{{ old.version_no }} &rarr; v{{ new.version_no }}</h1>
+    <p class="small text-body-secondary mb-2">
+      Both versions were verified against their reference digests before comparison.
+    </p>
+    <dl class="row small mb-2">
+      <dt class="col-sm-2">v{{ old.version_no }}</dt>
+      <dd class="col-sm-10"><span class="digest">{{ old.sha256 }}</span> &middot; {{ old.size_bytes }} bytes</dd>
+      <dt class="col-sm-2">v{{ new.version_no }}</dt>
+      <dd class="col-sm-10"><span class="digest">{{ new.sha256 }}</span> &middot; {{ new.size_bytes }} bytes</dd>
+    </dl>
+    {% if cmp.identical %}
+      <div class="alert alert-success mb-0 py-2">The two versions are identical.</div>
+    {% elif cmp.mode == "text" %}
+      <p class="mb-0">
+        <span class="badge text-bg-warning">{{ cmp.lines_changed }} changed</span>
+        <span class="badge text-bg-success">{{ cmp.lines_inserted }} inserted</span>
+        <span class="badge text-bg-danger">{{ cmp.lines_deleted }} deleted</span>
+        <span class="small text-body-secondary ms-2">lines &middot; {{ cmp.words_changed }} word(s) changed within changed lines</span>
+      </p>
+    {% endif %}
+    {% if cmp.note %}<p class="small mt-2 mb-0">{{ cmp.note }}</p>{% endif %}
+  </div>
+</div>
+
+{% if cmp.mode == "text" and not cmp.identical and cmp.rows %}
+<div class="table-responsive border rounded bg-body">
+  <table class="diff w-100">
+    <tbody>
+    {% for row in cmp.rows %}
+      {% if row.kind == "skip" %}
+        <tr class="row-skip"><td colspan="4">&hellip; {{ row.skipped }} unchanged line(s)</td></tr>
+      {% else %}
+        <tr class="row-{{ row.kind }}">
+          <td class="no">{{ row.old_no or "" }}</td>
+          <td class="no">{{ row.new_no or "" }}</td>
+          <td class="marker">{{ {"delete": "-", "change-old": "-", "insert": "+", "change-new": "+"}.get(row.kind, " ") }}</td>
+          <td class="text">{% for text, changed in row.segments %}{% if changed %}<span class="hl">{{ text }}</span>{% else %}{{ text }}{% endif %}{% endfor %}</td>
+        </tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small text-body-secondary mt-2">
+  Changed lines are paired in order within each changed block; highlighted words differ between the paired lines.
+</p>
+{% endif %}
+{% endblock %}

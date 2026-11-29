@@ -1,0 +1,13 @@
+# Virtual environment
+.venv/
+
+# Runtime data: database, stored objects, secret keys. Never commit these.
+instance/
+
+# Python / tooling caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local environment overrides
+.env

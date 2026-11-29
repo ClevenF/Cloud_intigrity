@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, version_badge, post_button, event_badge, details_list, finding_text %}
+{% block title %}{{ file.original_name }} - Integrity Verifier{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('main.index') }}">&larr; All files</a></p>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start">
+      <h1 class="h5 card-title">{{ file.original_name }} {{ status_badge(overall) }}</h1>
+      {{ post_button(url_for('main.verify', file_id=file.id), "Verify all versions", "btn-primary") }}
+    </div>
+    <dl class="row mb-3">
+      <dt class="col-sm-3">File ID</dt><dd class="col-sm-9 digest">{{ file.id }}</dd>
+      <dt class="col-sm-3">Created</dt><dd class="col-sm-9">{{ file.created_at|utc }}</dd>
+      <dt class="col-sm-3">Current version</dt>
+      <dd class="col-sm-9">v{{ current.version_no }} &middot; {{ current.size_bytes|filesize }} ({{ current.size_bytes }} bytes)</dd>
+      <dt class="col-sm-3">Reference SHA-256</dt><dd class="col-sm-9 digest">{{ current.sha256 }}</dd>
+    </dl>
+    <form method="post" action="{{ url_for('main.upload_version', file_id=file.id) }}"
+          enctype="multipart/form-data" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-sm">
+        <input class="form-control form-control-sm" type="file" name="file" required>
+      </div>
+      <div class="col-sm-auto">
+        <button class="btn btn-outline-primary btn-sm" type="submit">Upload new version</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if overall in ("MODIFIED", "MISSING", "ERROR") %}
+<div class="alert alert-{{ 'warning' if overall == 'ERROR' else 'danger' }}">
+  <strong>Warning: a stored version of this file is {{ overall }}.</strong> {{ explain_status(overall) }}
+  The <em>Status</em> column below shows which version. You can compare versions or restore an intact one.
+</div>
+{% endif %}
+
+{% if metadata_findings %}
+<div class="alert alert-danger">
+  <strong>Metadata integrity: {{ metadata_findings|length }} finding(s).</strong>
+  This file's details in the database do not match the signed history, which means someone edited the
+  database directly. Even if the file looks INTACT, the fingerprints below cannot be trusted.
+  Run the <a href="{{ url_for('main.integrity_page') }}">system check</a> to see everything that was changed.
+  <ul class="mb-0 mt-2">
+    {% for f in metadata_findings %}
+      <li class="mb-1">{% if f.version_no %}Version {{ f.version_no }}: {% endif %}{{ finding_text(f) }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% else %}
+<p class="small text-success mb-3">&#10003; Metadata integrity: every version's reference digest, size and object ID matches
+  its authenticated audit record (the database details agree with the signed history).</p>
+{% endif %}
+
+<h2 class="h5">Versions</h2>
+<div class="table-responsive mb-2">
+  <table class="table table-sm align-middle bg-body">
+    <thead>
+      <tr><th>Version</th><th>Uploaded as</th><th class="text-end">Size</th><th>SHA-256</th><th>Created</th>
+          <th>Origin</th><th>Status</th><th class="text-end">Actions</th></tr>
+    </thead>
+    <tbody>
+    {% for v in versions %}
+      {% set is_current = v.version_no == current.version_no %}
+      <tr class="{{ 'text-body-secondary' if v.deleted_at }}">
+        <td>v{{ v.version_no }}{% if is_current %} <span class="badge text-bg-primary">current</span>{% endif %}</td>
+        <td class="small">{{ v.uploaded_name }}</td>
+        <td class="text-end">{{ v.size_bytes|filesize }}</td>
+        <td class="digest" title="{{ v.sha256 }}">{{ v.sha256[:16] }}&hellip;</td>
+        <td class="small text-nowrap">{{ v.created_at|utc }}</td>
+        <td class="small">
+          {%- if v.restored_from %}restored from v{{ v.restored_from }}{% else %}upload{% endif -%}
+          {%- if v.deleted_at %}<br>deleted {{ v.deleted_at|utc }}{% endif -%}
+        </td>
+        <td>{{ version_badge(v) }}</td>
+        <td class="text-end text-nowrap">
+          {% if not v.deleted_at %}
+            {% set prev = previous_live[v.version_no] %}
+            {% if prev %}
+              <a class="btn btn-outline-secondary btn-sm"
+                 href="{{ url_for('main.compare', file_id=file.id, old=prev, new=v.version_no) }}">Compare with v{{ prev }}</a>
+            {% endif %}
+            {% if not is_current %}
+              {{ post_button(url_for('main.restore_version', file_id=file.id, version_no=v.version_no), "Restore") }}
+              {{ post_button(url_for('main.delete_version', file_id=file.id, version_no=v.version_no), "Delete",
+                             "btn-outline-danger",
+                             "Delete the stored content of version %d? Its metadata stays in the history."|format(v.version_no)) }}
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if live_versions|length > 1 %}
+<form method="get" action="{{ url_for('main.compare', file_id=file.id) }}" class="row g-2 align-items-center mb-4">
+  <div class="col-auto small">Compare</div>
+  <div class="col-auto">
+    <select name="old" class="form-select form-select-sm" aria-label="Older version">
+      {% for v in live_versions %}<option value="{{ v.version_no }}" {{ "selected" if loop.index == 2 }}>v{{ v.version_no }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto small">with</div>
+  <div class="col-auto">
+    <select name="new" class="form-select form-select-sm" aria-label="Newer version">
+      {% for v in live_versions %}<option value="{{ v.version_no }}" {{ "selected" if loop.first }}>v{{ v.version_no }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-outline-secondary btn-sm" type="submit">Compare</button></div>
+</form>
+{% endif %}
+
+<h2 class="h5">Verification history</h2>
+{% if history %}
+<div class="table-responsive">
+  <table class="table table-sm align-middle bg-body">
+    <thead>
+      <tr><th>Checked</th><th>Version</th><th>Status</th><th>Observed SHA-256</th><th class="text-end">Observed size</th><th class="text-end">Time (ms)</th><th>Detail</th></tr>
+    </thead>
+    <tbody>
+    {% for v in history %}
+      <tr>
+        <td class="small text-nowrap">{{ v.verified_at|utc }}</td>
+        <td>v{{ v.version_no }}</td>
+        <td>{{ status_badge(v.status) }}</td>
+        <td class="digest">{{ v.observed_sha256 or "-" }}</td>
+        <td class="text-end">{{ v.observed_size|filesize }}</td>
+        <td class="text-end">{{ "%.3f"|format(v.duration_ms) }}</td>
+        <td class="small">{{ v.detail }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-body-secondary">This file has not been verified yet.</p>
+{% endif %}
+
+<h2 class="h5 mt-4">Audit trail for this file</h2>
+{% if events %}
+<div class="table-responsive">
+  <table class="table table-sm align-middle bg-body">
+    <thead><tr><th>#</th><th>Time</th><th>Event</th><th>Version</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+      <tr>
+        <td><a href="{{ url_for('main.audit_log') }}">{{ e.seq }}</a></td>
+        <td class="small text-nowrap">{{ e.timestamp|utc }}</td>
+        <td>{{ event_badge(e.event_type) }}</td>
+        <td>{{ "v%d"|format(e.version_no) if e.version_no else "-" }}</td>
+        <td>{{ details_list(e.details|fromjson) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-body-secondary">No audit records for this file.</p>
+{% endif %}
+{% endblock %}

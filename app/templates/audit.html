@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_macros.html" import event_badge, details_list, pager %}
+{% block title %}Audit log - Integrity Verifier{% endblock %}
+{% block content %}
+<h1 class="h4">Audit log</h1>
+<p class="text-body-secondary small">
+  Every operation is recorded here in the same transaction that performs it. Each record holds the SHA-256 hash of
+  the previous record and an HMAC-SHA-256 tag made with a key kept outside the database, so editing, deleting,
+  inserting or reordering records is detectable. Truncation and rollback are detected through the
+  <a href="{{ url_for('main.checkpoints_page') }}">checkpoints</a>.
+</p>
+
+{% if chain.ok %}
+  <div class="alert alert-success py-2">
+    <strong>Chain verified:</strong> {{ chain.records }} record(s); every hash link and HMAC tag is valid.
+    Head: record {{ chain.head_seq }}, <span class="digest">{{ chain.head_hash[:16] }}&hellip;</span>
+  </div>
+{% else %}
+  <div class="alert alert-danger py-2">
+    <strong>Audit-log integrity failure:</strong> {{ chain.findings|length }} problem(s) in {{ chain.bad_seqs()|length }}
+    record(s). Someone changed the history directly in the database, so it can no longer be trusted as it stands.
+    Affected rows are highlighted below, with an explanation in the last column.
+  </div>
+{% endif %}
+
+<form method="get" class="row g-2 align-items-center mb-3">
+  <div class="col-auto small">Event type</div>
+  <div class="col-auto">
+    <select name="type" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Event type">
+      <option value="">all</option>
+      {% for t in event_types %}<option value="{{ t }}" {{ "selected" if t == event_type }}>{{ t }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto small text-body-secondary">{{ total }} record(s)</div>
+  <noscript><div class="col-auto"><button class="btn btn-sm btn-outline-secondary">Filter</button></div></noscript>
+</form>
+
+{% if rows %}
+<div class="table-responsive">
+  <table class="table table-sm align-middle bg-body">
+    <thead>
+      <tr><th>#</th><th>Time</th><th>Event</th><th>File</th><th>Ver.</th><th>Details</th><th>Hash / previous</th><th>Chain</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      {% set problems = bad.get(r.seq, []) %}
+      <tr class="{{ 'table-danger' if problems }}">
+        <td>{{ r.seq }}</td>
+        <td class="small text-nowrap">{{ r.timestamp|utc }}</td>
+        <td>{{ event_badge(r.event_type) }}</td>
+        <td class="digest">
+          {%- if r.file_id -%}<a href="{{ url_for('main.file_detail', file_id=r.file_id) }}">{{ r.file_id[:8] }}&hellip;</a>{%- else -%}-{%- endif -%}
+        </td>
+        <td>{{ r.version_no or "-" }}</td>
+        <td>{{ details_list(details(r.details)) }}</td>
+        <td class="digest" title="hash {{ r.record_hash }} / previous {{ r.prev_hash }}">{{ r.record_hash[:10] }}&hellip;<br>
+          <span class="text-body-secondary">&larr; {{ r.prev_hash[:10] }}&hellip;</span></td>
+        <td class="small">
+          {%- if problems -%}
+            {% for p in problems %}{% set e = explain(p.code, p.message) %}<div class="mb-1"><strong class="text-danger">{{ e.headline }}.</strong>
+              {{ e.meaning }} <span class="text-body-secondary">(<code>{{ p.code }}</code>)</span></div>{% endfor %}
+          {%- else -%}<span class="text-success">&#10003;</span>{%- endif -%}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pager(page, pages, "main.audit_log", type=event_type) }}
+{% else %}
+<p class="text-body-secondary">No audit records{{ " of this type" if event_type }}.</p>
+{% endif %}
+
+{% set missing = chain.findings|selectattr("seq", "in", rows|map(attribute="seq")|list)|list %}
+{% if not chain.ok and chain.findings|length > missing|length %}
+  <p class="small text-danger">Some problems concern records that are not on this page (for example deleted records).
+    Full list: {% for f in chain.findings %}{{ explain(f.code, f.message).headline }} at entry {{ f.seq }} (<code>{{ f.code }}</code>){{ ", " if not loop.last }}{% endfor %}</p>
+{% endif %}
+{% endblock %}

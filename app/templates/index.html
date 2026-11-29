@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, post_button %}
+{% block content %}
+<div class="card mb-4">
+  <div class="card-body">
+    <h1 class="h5 card-title">Upload a file</h1>
+    <p class="text-body-secondary small mb-3">
+      The server stores the file under a generated ID as version 1 and records its SHA-256 digest as the reference.
+      Upload new versions from the file's page.
+    </p>
+    <form method="post" action="{{ url_for('main.upload') }}" enctype="multipart/form-data" class="row g-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-sm">
+        <input class="form-control" type="file" name="file" required>
+      </div>
+      <div class="col-sm-auto">
+        <button class="btn btn-primary" type="submit">Upload</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2 class="h5 mb-0">Stored files ({{ files|length }})</h2>
+  <form method="post" action="{{ url_for('main.verify_all') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline-dark btn-sm" type="submit" {{ "disabled" if not files }}>Verify all</button>
+  </form>
+</div>
+
+{% if files %}
+<div class="table-responsive">
+  <table class="table table-sm align-middle bg-body">
+    <thead>
+      <tr>
+        <th>Name</th><th>File ID</th><th>Version</th><th class="text-end">Size</th><th>Updated</th>
+        <th>Last check</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for f in files %}
+      <tr>
+        <td><a href="{{ url_for('main.file_detail', file_id=f.id) }}">{{ f.original_name }}</a></td>
+        <td class="digest">{{ f.id[:8] }}&hellip;</td>
+        <td class="small">v{{ f.current_version }} <span class="text-body-secondary">({{ f.live_versions }} stored)</span></td>
+        <td class="text-end">{{ f.size_bytes|filesize }}</td>
+        <td class="small">{{ f.updated_at|utc }}</td>
+        <td>{{ status_badge(statuses.get(f.id)) }}</td>
+        <td class="text-end">{{ post_button(url_for('main.verify', file_id=f.id), "Verify") }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="small text-body-secondary">
+  <p class="mb-1"><strong>What "Last check" means</strong> (a file shows its worst version):</p>
+  <ul class="mb-0">
+    {% for s in shown_statuses %}
+      <li>{{ status_badge(none if s == "NOT VERIFIED" else s) }} {{ explain_status(s) }}</li>
+    {% endfor %}
+  </ul>
+  <p class="mt-1">An INTACT file can still have tampered database records; open the file or run the
+    <a href="{{ url_for('main.integrity_page') }}">system check</a> to see those.</p>
+</div>
+{% else %}
+<p class="text-body-secondary">No files stored yet.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import details_list, finding_text %}
+{% block title %}System check - Integrity Verifier{% endblock %}
+{% block content %}
+<h1 class="h4">System integrity check</h1>
+<p class="text-body-secondary small mb-3">
+  Runs four independent layers and reports each separately, so that a damaged <em>file</em> is never confused
+  with a damaged <em>history</em>.
+</p>
+<div class="row g-3 mb-3 small">
+  <div class="col-md-3"><strong>1. File integrity</strong><br>Were any stored files changed or deleted? Re-hashes every stored version and compares it with its reference digest.</div>
+  <div class="col-md-3"><strong>2. Metadata integrity</strong><br>Was the database edited by hand? Compares database rows (digests, sizes, object IDs, deletions) with the authenticated audit records.</div>
+  <div class="col-md-3"><strong>3. Audit-log integrity</strong><br>Was the history itself edited? Checks the hash link and HMAC tag of every audit record.</div>
+  <div class="col-md-3"><strong>4. Checkpoints</strong><br>Was recent history deleted or rolled back? Checks the independent checkpoints and detects truncation, rollback and rewritten history.</div>
+</div>
+
+<form method="post" class="mb-4 d-flex gap-3 align-items-center">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-primary" type="submit">Run full system check</button>
+  <div class="form-check">
+    <input class="form-check-input" type="checkbox" name="skip_files" value="1" id="skip_files">
+    <label class="form-check-label small" for="skip_files">Skip re-hashing files (check history only)</label>
+  </div>
+</form>
+
+{% if report %}
+  {% if report.ok %}
+    <div class="alert alert-success"><strong>No problems found.</strong>
+      {{ report.versions_checked }} version(s) of {{ report.files_checked }} file(s), {{ report.audit_records }} audit record(s)
+      and {{ report.checkpoints }} checkpoint(s) checked in {{ "%.1f"|format(report.duration_ms) }} ms.</div>
+  {% else %}
+    <div class="alert alert-danger"><strong>{{ report.findings|length }} problem(s) found.</strong>
+      Something was changed outside the app in:
+      {% for layer in layers if report.by_layer(layer) %}<strong>{{ layer_names[layer] }}</strong>: {{ report.by_layer(layer)|length }}{{ ", " if not loop.last }}{% endfor %}.
+      Each problem is explained below. This check has been recorded as a security event.</div>
+  {% endif %}
+
+  <div class="row g-3">
+  {% for layer in layers %}
+    {% set found = report.by_layer(layer) %}
+    <div class="col-12">
+      <div class="card layer-card {{ 'border-danger' if found else ('border-success' if layer in report.ran else '') }}">
+        <div class="card-header d-flex justify-content-between">
+          <span>{{ titles[layer] }}</span>
+          {% if layer not in report.ran %}
+            <span class="badge text-bg-secondary">SKIPPED</span>
+          {% elif found %}
+            <span class="badge text-bg-danger">{{ found|length }} FINDING(S)</span>
+          {% else %}
+            <span class="badge text-bg-success">OK</span>
+          {% endif %}
+        </div>
+        {% if layer in report.ran %}
+        <div class="card-body py-2">
+          <p class="small text-body-secondary mb-2">
+            {% if layer == "file" %}{{ report.versions_checked }} live version(s) re-hashed.
+            {% elif layer == "audit" %}{{ report.audit_records }} record(s) verified (hash chain{{ " + HMAC" if report.options.use_hmac }}).
+            {% elif layer == "metadata" %}Database rows compared with the state rebuilt from authentic audit records.
+            {% else %}{{ report.checkpoints }} checkpoint(s); {{ report.unanchored_records }} audit record(s) written after the latest checkpoint.
+            {% endif %}
+            ({{ "%.1f"|format(report.layer_ms.get(layer, 0)) }} ms)
+          </p>
+          {% if found %}
+          <div class="table-responsive">
+            <table class="table table-sm mb-0">
+              <thead><tr><th>File</th><th>Ver.</th><th>History entry</th><th>What happened</th></tr></thead>
+              <tbody>
+              {% for f in found %}
+                <tr>
+                  <td class="small">{% if f.file_id %}<a href="{{ url_for('main.file_detail', file_id=f.file_id) }}">{{ names.get(f.file_id, f.file_id[:8] ~ "…") }}</a>{% else %}-{% endif %}</td>
+                  <td>{{ f.version_no or "-" }}</td>
+                  <td>{{ f.seq or "-" }}</td>
+                  <td class="small">{{ finding_text(f) }}</td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+{% endif %}
+
+<h2 class="h5 mt-4">Recent system checks</h2>
+{% if recent %}
+<table class="table table-sm bg-body">
+  <thead><tr><th>#</th><th>Time</th><th>Result</th><th>Details</th></tr></thead>
+  <tbody>
+  {% for r in recent %}
+    {% set d = details(r.details) %}
+    <tr>
+      <td>{{ r.seq }}</td>
+      <td class="small">{{ r.timestamp|utc }}</td>
+      <td>{% if d.ok %}<span class="badge text-bg-success">OK</span>{% else %}<span class="badge text-bg-danger">PROBLEMS</span>{% endif %}</td>
+      <td>{{ details_list(d) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="text-body-secondary">No system check has been run yet.</p>
+{% endif %}
+{% endblock %}
