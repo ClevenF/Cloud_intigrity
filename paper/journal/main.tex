@@ -54,8 +54,8 @@ detected all 840 attacks that remained possible. On a local Ethereum node,
 anchoring a checkpoint cost 75,782 gas; with one checkpoint per 10 records
 this is 0.29$\times$ the gas of per-version registration in our workload (about equal at two). We
 add incremental verification from a protected verifier state, whose cost
-depends on the number of new records (75$\times$ faster than a full check
-after 100 new records at $10^5$ records), characterise exactly the in-place
+depends on the number of new records (0.13\,s instead of 111\,s for a full
+check after 100 new records at $10^6$ records), characterise exactly the in-place
 edits it cannot see, and show that re-checking a small random sample detects
 them with the predicted probability. Concurrent writers in up to 8 processes
 never forked the chain. The framework adds 10--14\,ms per operation.
@@ -190,7 +190,7 @@ with the database, and a graded evaluation of each mechanism.
 
 \textbf{Rollback and fork consistency.} An untrusted store can present a
 stale but internally consistent state. SUNDR introduced fork consistency for
-untrusted file storage~\pending{cite SUNDR, OSDI 2004, after verifying}; VICOS verifies integrity and fork-linearizable
+untrusted file storage~\cite{li2004sundr}; VICOS verifies integrity and fork-linearizable
 consistency for cloud object stores with multiple
 clients~\cite{brandenburger2017vicos}, and LCM detects rollback and forking of
 trusted-execution applications with small client state~\cite{brandenburger2017lcm}.
@@ -751,9 +751,23 @@ trials (Fig.~\ref{fig:interval}). At $I{=}20$ truncation detection fell to
 83.3\%, and at $I{=}50$ truncation, rollback and digest substitution fell to
 6.7\%. The exact values depend on the small logs in this workload; in
 general, any $I$ leaves up to $I{-}1$ newest records unprotected against
-truncation and rollback. With the immutable store, V3A detected
-\pending{V3A at $I=5$ and $I=10$: experiments/anchor\_interval.py} of the
-possible attacks.
+truncation and rollback.
+
+Because larger intervals are what make on-chain anchoring cheap
+(Section~\ref{sec:anchorcost}), we repeated the whole catalogue (870 trials,
+60 clean systems) at $I=5$ and $I=10$. V3A still detected all 840 possible
+attacks at $I=5$, and 838/840 (99.8\%) at $I=10$; BA was unaffected
+(58.6\%), and V3 detected 92.5\% and 92.3\%. The two misses at $I=10$ were
+truncations of the newest records (28/30 detected, by V3 and V3A alike),
+which go unnoticed exactly when every removed record lies after the last
+checkpoint; the
+earlier sweep, with different seeds, had detected all 30, so across both
+experiments 58 of 60 truncations were detected at $I=10$. This is the
+unanchored window of Proposition~\ref{prop:cp}, and no immutable store
+closes it: only a shorter interval, or checkpoints issued on a timer, bound
+it. Truncating the log together with the newest checkpoints, which V3 detected
+in 83.3\% of trials at $I=5$ and $10$, was detected by V3A in every trial. No
+variant raised a false alarm at any interval.
 
 \subsection{Latency and overhead}\label{sec:latency}
 
@@ -825,18 +839,41 @@ False positives (60) & 0 & 0 & 0 \\
 \end{table}
 
 \textbf{Time.} One system with 1,000 files (2 versions each) was grown to
-$10^4$, $10^5$ and $10^6$ audit records with a checkpoint every 10 records.
-At $10^4$ records the full history check took 656\,ms (median of 5) and an
-incremental check after 100 new records 31.8\,ms (21$\times$ faster); at
-$10^5$, 5.33\,s against 71.3\,ms (75$\times$), 121\,ms after 1,000 new
-records (44$\times$) and 671\,ms after 10,000 (8$\times$). Sampling 100
-old records added 18--30\,ms. \pending{$10^6$: full 101\,s; incremental
-currently flat at about 10\,s regardless of the number of new records ---
-being profiled (experiments/scale\_profile.py); report after the fix}.
-The verifier state occupied 498\,KB, independent of the log length (it holds
-the expected state of 1,000 files and 2,000 versions); the checkpoint store
-grew by about 394 bytes per checkpoint and the database by about 470 bytes
-per record.
+$10^4$, $10^5$ and $10^6$ audit records with a checkpoint every 10 records
+(Table~\ref{tab:scaletime}). The full history check grew linearly, from
+0.53\,s to 6.5\,s and 111\,s. The incremental check depended on the number of
+new records, not on the length of the log: after 100 new records it took
+20, 30 and 131\,ms, so at $10^6$ records it was 846$\times$ faster than the
+full check; after 10,000 new records it took 0.6--1.2\,s. Re-verifying 100
+random old records added at most 32\,ms. The remaining dependence on the log
+length is the count of the verified prefix (check (b)), which SQLite answers
+by scanning a narrow index: about 90\,ms at $10^6$ records when the index is
+cached, and about 2\,s when it must first be read from disk (one repetition
+after 100 new records took 1.57\,s). The verifier state occupied 498\,KB,
+independent of the log length (it holds the expected state of 1,000 files and
+2,000 versions); the checkpoint store grew by about 394 bytes per checkpoint
+and the database by about 471 bytes per record.
+
+\begin{table}[t]
+\centering
+\caption{History verification time (median, ms; 5 repetitions, 3 at
+$10^6$) for one system with 1,000 files and a checkpoint every 10 records.}
+\label{tab:scaletime}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Check & $10^4$ records & $10^5$ records & $10^6$ records \\
+\midrule
+Full history check & 532 & 6,467 & 110,669 \\
+Incremental, 100 new records & 20.0 & 29.8 & 130.9 \\
+Incremental, 1,000 new records & 83.9 & 71.5 & 173.1 \\
+\quad + 100 sampled old records & 84.8 & 103.4 & 166.5 \\
+Incremental, 10,000 new records & --- & 1,247 & 610 \\
+\midrule
+Speed-up after 100 new records & 27$\times$ & 217$\times$ & 846$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Concurrent writers}\label{sec:concurrency}
 

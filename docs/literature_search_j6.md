@@ -36,7 +36,7 @@ before citing it for a specific claim.**
 | brandenburger2017lcm | M. Brandenburger, C. Cachin, M. Lorenz, R. Kapitza, "Rollback and forking detection for trusted execution environments using lightweight collective memory," in *Proc. DSN 2017* (arXiv:1701.00981) | arXiv (comment) | verified; add IEEE DOI/pages |
 | brandenburger2017vicos | M. Brandenburger, C. Cachin, N. Knežević, "Don't trust the cloud, verify: Integrity and consistency for cloud object stores," *ACM Trans. Privacy and Security*, vol. 20, no. 3, pp. 1–30, 2017, doi:10.1145/3079762 (conference version: SYSTOR 2015, doi:10.1145/2757667.2757681) | Crossref | verified |
 | fernandez2023lld | G. P. Fernandez, A. Brito, A. P. P. Hartono, M. U. Sardar, C. Fetzer, "A last-level defense for application integrity and confidentiality," arXiv:2311.06154, 2023 | arXiv | verified as preprint; low priority |
-| li2004sundr | J. Li, M. Krohn, D. Mazières, D. Shasha, "Secure untrusted data repository (SUNDR)," in *Proc. OSDI 2004* | not yet (Crossref rate-limited) | check on usenix.org |
+| li2004sundr | J. Li, M. Krohn, D. Mazières, D. Shasha, "Secure untrusted data repository (SUNDR)," in *Proc. 6th USENIX OSDI*, San Francisco, CA, Dec. 2004 | usenix.org | verified (no page numbers on the page) |
 | li2026chainhash | J. Li, Y. Zhang, Y. Gu, "Chain-hash audit framework with trusted anchoring for tamper-evident evidence lifecycle management," Research Square preprint, posted 21 Jul 2026, doi:10.21203/rs.3.rs-10394240/v1 | Crossref | **new, very close to this work** (hash chain + trusted anchoring); read it and position against it as concurrent, non-peer-reviewed work |
 | — | "A Blockchain-Based Multi-Cloud Storage Data Auditing Scheme to Locate Faults" | — | dropped (venue unclear) |
 

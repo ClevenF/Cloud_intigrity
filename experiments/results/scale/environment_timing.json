@@ -1,12 +1,12 @@
 {
-  "run_at_utc": "2026-11-29T09:54:20Z",
+  "run_at_utc": "2026-11-29T12:08:21Z",
   "profile": "full",
   "os": "Windows-11-10.0.26200-SP0",
   "processor": "AMD64 Family 25 Model 124 Stepping 0, AuthenticAMD",
   "logical_cpus": 12,
   "python": "3.14.7",
   "sqlite": "3.50.4",
-  "git_commit": "58d8ee8",
+  "git_commit": "4c2d054",
   "uncommitted_code_changes": false,
   "parameters": {
     "trials": 30,
@@ -21,5 +21,5 @@
     "checkpoint_every": 10,
     "sample": 100
   },
-  "minutes": 63.9
+  "minutes": 45.3
 }
