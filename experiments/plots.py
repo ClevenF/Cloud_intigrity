@@ -106,8 +106,8 @@ def detection_matrix(raw_dir, out_dir, attacks, variants):
     for i, a in enumerate(attacks):
         for j, v in enumerate(variants):
             value = rate[(a.id, v)]
-            ax.text(j, i, f"{value:.0f}", ha="center", va="center", fontsize=7.5,
-                    color="#ffffff" if value >= 60 else INK)
+            ax.text(j, i, "–" if value != value else f"{value:.0f}", ha="center", va="center",
+                    fontsize=7.5, color="#ffffff" if value >= 60 else INK)  # NaN: prevented
     ax.set_xticks(range(len(variants)), [f"{v}" for v in variants])
     ax.xaxis.tick_top()
     ax.set_yticks(range(len(attacks)), [f"[{a.capability}] {a.title}" for a in attacks], fontsize=7.5)

@@ -9,15 +9,25 @@ verification layers run):
     V2  + HMAC       V1 with HMAC-SHA-256 authentication of every record
     V3  + checkpoint V2 + independent authenticated checkpoints (full framework)
 
+Two further variants compare against externally anchored integrity (see
+experiments/anchored.py for exactly what they emulate and assume):
+
+    BA  base paper   per-version SHA-256 digests in an immutable registry
+                     (the integrity mechanism of Ahmed et al., 2026); no history
+    V3A V3 + anchor  V3 with an immutable checkpoint store (blockchain / WORM)
+
 An attack counts as detected by a variant if that variant reports at least one
 finding. A clean (unattacked) system must produce no finding in any variant;
-any finding there is a false positive.
+any finding there is a false positive. ``detected`` is None when the attack
+cannot be carried out against that variant's deployment (V3A: attacks that only
+modify the checkpoint store); such trials are excluded from its rates.
 """
 import random
 from dataclasses import dataclass, field
 
 from app.checks import run_system_check
 
+from . import anchored
 from .attacks import AttackNotApplicable, Target, close_connections
 from .env import build_env
 
@@ -26,12 +36,17 @@ VARIANTS = {
     "V1": {"use_hmac": False, "use_checkpoints": False},
     "V2": {"use_checkpoints": False},
     "V3": {},
+    "BA": {"anchored_digests": True},
+    "V3A": {"immutable_checkpoints": True},
 }
+FRAMEWORK_VARIANTS = ("B0", "V1", "V2", "V3")  # the ablation proper
 VARIANT_TITLES = {
     "B0": "Baseline (SHA-256 reference digests)",
     "V1": "+ hash chain and metadata cross-check",
     "V2": "+ HMAC authentication",
     "V3": "+ independent checkpoints (full)",
+    "BA": "Base paper: per-version digests in an immutable registry",
+    "V3A": "V3 with an immutable checkpoint store",
 }
 
 
@@ -55,6 +70,9 @@ def run_trial(attack, root, seed, interval=1, workload=None, variants=VARIANTS):
                               **workload)
     attack_id = attack.id if attack else "none"
     try:
+        # Taken before the attack: what an external, immutable anchor holds.
+        registry = anchored.capture_registry(env.svc.conn)
+        anchor_path = anchored.preserve_checkpoints(env.checkpoint_path, env.root / "anchor")
         env.close()  # the attacker works on the files, not through our connection
         description = "no attack"
         if attack is not None:
@@ -71,10 +89,25 @@ def run_trial(attack, root, seed, interval=1, workload=None, variants=VARIANTS):
         svc = env.open()
         result = TrialResult(attack_id, seed, description)
         for name, options in variants.items():
-            report = run_system_check(svc, record=False, **options)
-            result.detected[name] = not report.ok
-            result.layers[name] = sorted({f.layer for f in report.findings})
-            result.codes[name] = sorted({f.code for f in report.findings})
+            options = dict(options)
+            if options.pop("anchored_digests", False):
+                findings = anchored.check_registry(svc, registry)
+            elif options.pop("immutable_checkpoints", False):
+                if attack_id in anchored.PREVENTED_BY_IMMUTABLE_STORE:
+                    result.detected[name], result.layers[name] = None, []
+                    result.codes[name] = ["PREVENTED"]
+                    continue
+                mutable, svc.checkpoints = svc.checkpoints, anchored.immutable_store(
+                    anchor_path, env.checkpoint_key)
+                try:
+                    findings = run_system_check(svc, record=False, **options).findings
+                finally:
+                    svc.checkpoints = mutable
+            else:
+                findings = run_system_check(svc, record=False, **options).findings
+            result.detected[name] = bool(findings)
+            result.layers[name] = sorted({f.layer for f in findings})
+            result.codes[name] = sorted({f.code for f in findings})
         return result
     finally:
         env.destroy()

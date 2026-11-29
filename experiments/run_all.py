@@ -144,10 +144,11 @@ def run_detection(work, params, raw_rows):
                 result = run_trial(attack, work / "trial", seed=1000 + t,
                                    workload={"binary": workload == "binary"})
                 for variant in VARIANTS:
-                    raw_rows.append({
+                    outcome = result.detected.get(variant, False)
+                    raw_rows.append({  # outcome None: attack impossible against this variant
                         "attack": attack.id, "capability": attack.capability, "workload": workload,
-                        "seed": 1000 + t, "applicable": result.applicable, "variant": variant,
-                        "detected": result.detected.get(variant, False),
+                        "seed": 1000 + t, "applicable": result.applicable and outcome is not None,
+                        "variant": variant, "detected": bool(outcome),
                         "layers": ";".join(result.layers.get(variant, [])),
                         "codes": ";".join(result.codes.get(variant, [])),
                         "description": result.description})
@@ -195,11 +196,11 @@ def detection_tables(rows, interval_rows):
                    "Workload": workload}
             for v in VARIANTS:
                 vs = [r for r in subset if r["variant"] == v]
-                row[v] = _pct(sum(map(detected, vs)), len(vs))
+                row[v] = _pct(sum(map(detected, vs)), len(vs)) if vs else "prevented"
             v3_layers = Counter(layer for r in subset if r["variant"] == "V3" and detected(r)
                                 for layer in r["layers"].split(";") if layer)
             row["V3 detecting layers"] = ", ".join(f"{k} ({n})" for k, n in v3_layers.most_common())
-            skipped = len({r["seed"] for r in rows if r["attack"] == attack.id
+            skipped = len({r["seed"] for r in rows if r["attack"] == attack.id and r["variant"] == "B0"
                            and r["workload"] == workload and r["applicable"] in (False, "False")})
             row["Not applicable"] = skipped
             table.append(row)
