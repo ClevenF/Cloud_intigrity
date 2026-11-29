@@ -51,7 +51,7 @@ paper extends it with at least 30% new material and cites it.
 
 | Venue | Deadline | Pages | Notes |
 |---|---|---|---|
-| IEEE CONECCT 2027, Bangalore | 15 Dec 2026 (aggregator only; official site empty) | 6–8 (2026) | Best fit: the 2026 edition had a "Cybersecurity and Blockchain Integrity" track; in India |
+| IEEE CONECCT 2027 (13th), Bangalore | 15 Dec 2026; notification 15 Feb 2027 (ieee-conecct.org home page and Conference Partner agree). Conference 29–31 Jul 2027 per ieee-conecct.org; an aggregator says 13 Mar 2027 | 6–8 (2026 edition) | Best fit. The 2026 edition had a "Cybersecurity and Blockchain Integrity" track; the 2027 site shows only 7 focus areas, with "Computing & Software Systems" the closest. ieee-conecct.org (checked 2026-11-29): call for papers, tracks and registration pages return 404; IEEE Xplore link is a placeholder; 2027.connect.ieeebangalore.org returns 403. Submit only through a link from IEEE Bangalore Section or conferences.ieee.org |
 | IEEE ICBC 2027, Toronto | 3 Dec 2026 | Full up to 8, short up to 4 | Double-blind (needs an anonymised version); must be presented in person; strong blockchain fit |
 | IEEE COMPSAC 2027, Tokyo | 31 Jan 2027 (workshops 15 Apr 2027) | Short and workshop papers 6 | IEEE Computer Society; has security and blockchain symposia |
 | IEEE COEP CON 2027, Pune | 31 Mar 2027 | Not stated | In India; Xplore inclusion not stated yet |
