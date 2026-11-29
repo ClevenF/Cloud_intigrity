@@ -1,0 +1,11 @@
+Design,Operation,n,Gas (median),Gas (min),Gas (max),Latency median (ms),Latency p95 (ms)
+BA,deploy,1,293026,293026,293026,6.65,6.65
+BA,mark_deleted,67,29012,29000,29012,8.11,19.76
+BA,read_entry,200,0,0,0,4.24,18.09
+BA,register_version,200,68827,68791,68827,8.77,30.65
+V3A,anchor_checkpoint,199,75782,75758,75782,10.05,26.94
+V3A,anchor_first,1,90465,90465,90465,8.54,8.54
+V3A,deploy,1,268701,268701,268701,7.20,7.20
+V3A,read_checkpoint,200,0,0,0,4.22,21.16
+V3A,anchor_stale_seq,1,,,,refused,
+V3A,anchor_wrong_sender,1,,,,refused,

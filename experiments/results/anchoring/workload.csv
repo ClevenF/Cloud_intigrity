@@ -1,0 +1,7 @@
+Design,Interval I,Audit records,Transactions per system,Gas per system,Relative to BA
+BA (per version),,42.7,15.9,1006396,1.00
+V3A (checkpoints),1,42.7,20.9,1601053,1.59
+V3A (checkpoints),2,42.7,13.7,1055422,1.05
+V3A (checkpoints),5,42.7,6.3,494636,0.49
+V3A (checkpoints),10,42.7,3.6,290024,0.29
+V3A (checkpoints),20,42.7,1.7,146038,0.15

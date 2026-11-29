@@ -1,0 +1,8 @@
+Interval I,Transactions,Gas per audit record,Chain time per audit record (ms)
+1,1000,75804,13.303
+2,500,37909,6.669
+5,200,15173,2.772
+10,100,7594,1.274
+20,50,3804,0.722
+50,20,1530,0.253
+100,10,773,0.121

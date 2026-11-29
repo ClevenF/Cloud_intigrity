@@ -15,7 +15,7 @@ paper extends it with at least 30% new material and cites it.
 |---|---|---|
 | S1 | Emulate the base paper's integrity mechanism (BA: per-version digests in an immutable registry) and run it through all 24 attacks | Done (`experiments/anchored.py`, run of 2026-11-29). BA: 58.6% overall; 100% (510/510) of attacks on files or digests, including the two that defeat V3; 0% (0/360) of history-only attacks. In the paper (Table I, Section VIII) |
 | S2 | Emulate an immutable checkpoint store (V3A) to show what a blockchain/WORM anchor adds to V3 | Done, same run. V3A: 100% (840/840 possible attacks; the 30 checkpoint-tampering trials are prevented), 0 false positives. In the paper |
-| S3 | Measure the real cost of anchoring checkpoints on a blockchain (local Ethereum node: Ganache/Anvil/Hardhat) as a function of checkpoint interval *I*, and compare with per-version registration | To do. Needs Node.js tooling; no cloud account |
+| S3 | Measure the real cost of anchoring checkpoints on a blockchain (local Ethereum node: Ganache/Anvil/Hardhat) as a function of checkpoint interval *I*, and compare with per-version registration | Done (`anchoring/`, `experiments/anchoring_cost.py`, results in `experiments/results/anchoring/`). Ganache 7.9.2, solc 0.8.28. Per transaction: BA registration 68,827 gas, deletion 29,012; checkpoint 75,782 (first 90,465); ~8 ms locally. Forged/stale checkpoints refused by the contract. Detection workload (42.7 audit records, 15.9 BA transactions per system): checkpoints cost 1.59x BA's gas at I=1, 1.05x at I=2, 0.49x at I=5, 0.29x at I=10. Follow-up for the journal: run V3A detection at I=5/10 (does the cheaper interval keep 100%?) |
 
 ## Journal-only work
 
