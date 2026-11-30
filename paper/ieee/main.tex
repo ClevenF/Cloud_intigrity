@@ -81,8 +81,8 @@ Ahmed et al.~\cite{ahmed2026} address this by moving the reference out of the
 provider's reach. Their framework encrypts files with AES-256 and
 HMAC-SHA-256, protects keys with ECIES, encrypts keywords with Paillier, and
 registers $h_C=\mathrm{SHA\text{-}256}(C)$ of each ciphertext in an Ethereum
-smart contract; verification recomputes $h_C$ and compares. Registration is a
-one-time operation per file that took 287.5\,ms on a local Ganache network
+smart contract; verification recomputes $h_C$ and compares. Each file is
+registered once, which took 287.5\,ms on a local Ganache network
 and 15.3\,s on the Sepolia testnet. Their adversary is honest-but-curious,
 and they report 100\% detection over 500 integrity challenges.
 
