@@ -1,6 +1,14 @@
 \documentclass[conference]{IEEEtran}
 % Build on Overleaf (pdfLaTeX + BibTeX) or locally: pdflatex main; bibtex main; pdflatex main; pdflatex main
 \IEEEoverridecommandlockouts
+% pdfLaTeX (Overleaf, IEEE's recommended engine) gives Times through IEEEtran.
+% A XeTeX/Tectonic build would fall back to Latin Modern, so select Times there too.
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{Times New Roman}
+  \setmonofont{Courier New}
+\fi
 \usepackage{cite}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
@@ -530,6 +538,8 @@ large stores.
 The prototype, the 24 attacks, the experiment scripts and all raw results are
 available at [repository URL].
 
+% Balance the two columns of the last page (IEEE template recommendation).
+\IEEEtriggeratref{12}
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 
