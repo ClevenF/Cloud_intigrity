@@ -37,31 +37,27 @@ Verification}
 
 \begin{abstract}
 Blockchain-based integrity verification for cloud storage typically registers
-one digest per file in a smart contract and later compares it with a fresh
-digest. This protects file contents, but it leaves the history of changes
---- which versions existed, when they were replaced, restored or deleted ---
-outside any protection, and it costs one transaction per file or version. We
-present a versioned storage framework that binds every version's reference
-digest into an HMAC-authenticated hash-chained audit log and anchors the log
-head with authenticated checkpoints in an independent store. We evaluate it
-under a capability-graded threat model with 24 simulated attacks (870 trials,
-60 clean systems), as an ablation from a hash-only baseline to the full
-framework, and against an emulation of per-version anchoring as in recent
-blockchain designs. The baseline detected 27.6\% of attacks (95\% CI
-24.7--30.6), the full framework 92.9\% (91.0--94.4), including every attack
-within its assumptions, with no false positives; each added mechanism was a
-significant improvement (exact McNemar $p<10^{-38}$). Per-version anchoring
-detected every attack on contents or digests but none of the 360 trials that
-tampered only with the history, while our checkpoints on an immutable store
-detected all 840 attacks that remained possible. On a local Ethereum node,
-anchoring a checkpoint cost 75,782 gas; with one checkpoint per 10 records
-this is 0.29$\times$ the gas of per-version registration in our workload (about equal at two). We
-add incremental verification from a protected verifier state, whose cost
-depends on the number of new records (0.13\,s instead of 111\,s for a full
-check after 100 new records at $10^6$ records), characterise exactly the in-place
-edits it cannot see, and show that re-checking a small random sample detects
-them with the predicted probability. Concurrent writers in up to 8 processes
-never forked the chain. The framework adds 10--14\,ms per operation.
+one digest per file in a smart contract. This protects contents, but leaves
+the history of changes unprotected and costs one transaction per file or
+version. We present a versioned storage framework that binds every version's
+reference digest into an HMAC-authenticated, hash-chained audit log and
+anchors the log head with authenticated checkpoints in an independent store.
+Under a capability-graded threat model with 24 simulated attacks (870 trials,
+60 clean systems), a hash-only baseline detected 27.6\% of attacks (95\% CI
+24.7--30.6) and the full framework 92.9\% (91.0--94.4), including every
+attack within its assumptions, with no false positives; each added mechanism
+was a significant improvement (exact McNemar $p<10^{-38}$). An emulation of
+per-version anchoring detected every attack on contents or digests but none
+of the 360 trials that altered only the history, whereas our checkpoints on
+an immutable store detected all 840 attacks that remained possible. On a
+local Ethereum node a checkpoint cost 75,782 gas; at one checkpoint per 10
+records this is 0.29$\times$ the gas of per-version registration. Incremental
+verification from a protected verifier state makes routine checks depend on
+the number of new records (0.13\,s instead of 111\,s after 100 new records at
+$10^6$ records); we characterise the in-place edits it cannot see and show
+that sampling detects them with the predicted probability. Concurrent
+writers never forked the chain, and the framework adds 10--14\,ms per
+operation.
 \end{abstract}
 
 \begin{keyword}
@@ -74,31 +70,36 @@ cloud storage \sep data integrity \sep tamper-evident logging \sep audit trail
 % =====================================================================
 \section{Introduction}\label{sec:intro}
 
-Organisations keep business records in cloud object stores run by third
-parties. The data owner needs to know whether each stored file is still what
-was uploaded and, if not, what changed and when. Hashing a file at upload and
-comparing later answers the first question only while the reference digests
-are trustworthy: an attacker who can write both the objects and the metadata
-database replaces a file and its digest together. The second question ---
-what changed and when --- requires a history, and the history is as exposed
-to the storage operator as the data.
+When records live in an object store operated by someone else, their owner
+has two questions: is every file still byte for byte what was uploaded, and,
+if it is not, what was changed and when? A digest taken at upload settles
+the first question, but only as long as the digest itself can be trusted.
+Whoever can write to both the object store and the metadata database can swap
+a file and its digest in one step. The second question needs a record of
+every change, and that record sits in the same storage the operator
+controls.
 
 A recent line of work moves the reference digest out of the provider's
 reach by registering it on a blockchain
 \cite{ahmed2026,feng2025,tian2025,liang2017}. Ahmed et al.~\cite{ahmed2026},
 the starting point of this work, encrypt files with AES-256 and HMAC-SHA-256,
 protect keys with ECIES, encrypt keywords with Paillier, and register the
-SHA-256 digest of each ciphertext in an Ethereum smart contract; verification
-recomputes the digest and compares. Registration took 287.5\,ms on a local
-Ganache network and 15.3\,s on the Sepolia testnet, and 500 integrity
-challenges were all detected. Read for the integrity question alone, this
-design leaves four gaps. (i)~Only the state at registration is anchored; no
-mechanism is described for legitimate updates, versions or restores.
-(ii)~Changes are not recorded, so tampering with the \emph{history} ---
-deleted, reordered or truncated events, or a rollback to an older consistent
-state --- is outside its scope. (iii)~A mismatch reports \emph{that} a file
-changed, not \emph{what} changed. (iv)~Detection is not evaluated against
-attackers of increasing capability, and no false-positive rate is reported.
+SHA-256 digest of each ciphertext in an Ethereum smart contract. To verify a
+file, they hash it again and compare the result with the registered value.
+They report a mean registration time of 287.5\,ms on a local Ganache network
+and 15.3\,s on the Sepolia testnet, and detection of tampering in all 500
+integrity challenges. Considered purely as an integrity mechanism, the design
+leaves four questions open:
+\begin{enumerate*}[label=(\roman*)]
+\item the anchor fixes a file as it was at registration, and the paper
+describes no way to update, version or restore it legitimately;
+\item later changes leave no trace, so an attacker who deletes, reorders or
+truncates events, or returns the store to an older consistent state, is not
+modelled;
+\item a failed comparison says that a file differs, but not where;
+\item the evaluation neither grades attackers by capability nor reports false
+positives.
+\end{enumerate*}
 
 The conference version of this paper~\cite{confversion} closed these gaps
 with established mechanisms --- a hash-chained audit log~\cite{schneier1999,bellare1997}
@@ -389,25 +390,26 @@ Rewrite everything with every key & A5 & N & N & N & N & no anchor left \\
 \includegraphics[width=\textwidth]{architecture.pdf}
 \caption{Architecture. Orange: storage the attacker may write. Green:
 independent trust anchor (a checkpoint file, an immutable store or a smart
-contract).}
+contract). Adapted from the conference version~\cite{confversion}.}
 \label{fig:arch}
 \end{figure}
 
 Fig.~\ref{fig:arch} shows the components.
 
-\textbf{File integrity.} Each upload is streamed to a temporary file, hashed
-with SHA-256 in the same pass, and renamed into place under a random 128-bit
-object identifier. Verification re-hashes the object and reports
+\textbf{File integrity.} An uploaded file is written to a temporary location
+while its SHA-256 digest is computed in the same streaming pass; it is then
+moved to its final name, a random 128-bit object identifier. To verify a
+version, the service hashes the stored object again and classifies it as
 \texttt{INTACT}, \texttt{MODIFIED}, \texttt{MISSING} or \texttt{ERROR}.
 
-\textbf{Versioning and change reports.} Versions are append-only: an update
-creates version $n{+}1$, and restoring version $k$ creates a new version
-whose bytes are re-hashed while being copied; if the copy does not match
-$k$'s reference digest it is discarded and the refusal is logged, so
-tampered content is never re-certified. An authorised deletion removes the
-bytes and keeps the version's record. UTF-8 texts up to 512\,KiB are
-compared line by line, and changed lines word by word, only after both
-versions pass verification.
+\textbf{Versioning and change reports.} No version is ever overwritten. An
+update adds version $n{+}1$. A restore of version $k$ also adds a new
+version, and the bytes are hashed as they are copied; a copy whose digest
+differs from $k$'s reference is thrown away and the refusal is recorded, so
+the service never certifies tampered content as a new version. Authorised
+deletion frees the bytes but keeps the version's metadata. For UTF-8 texts of
+up to 512\,KiB, a change report lists changed lines and, within them, changed
+words; it is produced only when both versions verify.
 
 \textbf{Authenticated audit log.} Every state change and its audit record
 are written in one database transaction. Record $r_i$ holds the sequence
@@ -431,14 +433,20 @@ record whose hash changed reveals a rewritten history, even one re-signed
 with a stolen $\Kaudit$. One checkpoint covers every record before it, so its
 cost is shared by $I$ operations.
 
-\textbf{Layered system check.} Four layers are checked and reported
-separately: (1)~file: re-hash every live version against its database
-digest; (2)~audit log: sequence, links, hashes and tags; (3)~metadata:
-rebuild the expected files and versions by replaying the individually
-authentic records and compare them field by field with the database;
-(4)~checkpoints: their own integrity and links, then the log against them.
-An operator can thus tell a damaged file from a damaged reference from a
-damaged history.
+\textbf{Layered system check.} The system check has four layers, each with
+its own findings:
+\begin{enumerate*}[label=(\arabic*)]
+\item the file layer hashes every live version and compares it with the
+digest in the database;
+\item the log layer checks numbering, links, hashes and tags;
+\item the metadata layer replays the records that pass the per-record check
+into an expected set of files and versions and compares it, field by field,
+with the database;
+\item the checkpoint layer verifies the checkpoints and their links and then
+compares the log with them.
+\end{enumerate*}
+Because the layers report separately, an operator can distinguish a damaged
+file, a damaged reference and a damaged history.
 
 \subsection{On-chain checkpoint store}\label{sec:onchain}
 To replace the simulated append-only file by an immutable store, we
@@ -466,8 +474,10 @@ authentic chain from $(s, h_s)$; (d)~$E_s$ updated by replaying the new
 records equals the database; and (e)~the checkpoint accepted at $c$ is still
 at its offset with the same hash, and the checkpoints after it are valid and
 match the log. The new state advances only if no finding is reported. The
-cost of (c)--(e) is proportional to the new records and checkpoints; (b) is
-a range count over the primary key.
+cost of (c)--(e) is proportional to the new records and checkpoints. Check
+(b) is computed as the total number of records minus the number after $s$,
+which SQLite answers from a narrow index instead of reading the table pages
+of the verified prefix (Section~\ref{sec:scale}).
 
 Edits of old records that keep their stored hash and position change neither
 $E_s$, nor $h_s$, nor any checkpointed hash in a way the incremental check
@@ -617,13 +627,15 @@ Concurrency (P\ref{prop:conc}) & no fork, ordered checkpoints & one database & -
 % =====================================================================
 \section{Implementation}\label{sec:impl}
 
-The prototype uses Python~3 with Flask and SQLite, and only the standard
-\texttt{hashlib}, \texttt{hmac}, \texttt{sqlite3} and \texttt{difflib}
-modules for the security and comparison logic. It offers a web interface, a
-command-line check for scheduling, and explicit migration of older
-databases. Security controls include generated identifiers, upload limits,
-parameterised SQL, CSRF tokens, constant-time tag comparison, and refusing
-to start when a key is missing while records it protects exist. The
+The service is written in Python~3 on Flask and SQLite. All security and
+comparison logic relies on four standard-library modules: \texttt{hashlib},
+\texttt{hmac}, \texttt{sqlite3} and \texttt{difflib}. Users work through a
+web interface; the system check can also be run from the command line, for
+example by a scheduler, and databases created by older versions are migrated
+only on explicit request. Identifiers are generated, never taken from user
+input; uploads are size-limited; all SQL is parameterised; forms carry CSRF
+tokens; tags are compared in constant time; and the service will not start
+if a key is absent while records protected by it exist. The
 contracts are compiled with solc~0.8.28~\cite{solc} (optimiser, 200 runs,
 EVM version Shanghai) and deployed on Ganache~7.9.2~\cite{ganache}, driven
 from Python over JSON-RPC. The 237 automated tests cover every attack in the
@@ -638,31 +650,34 @@ uncommitted next to its results.
 \textbf{Platform.} Windows~11 on an AMD64 CPU with 12 logical cores and
 15.3\,GiB RAM, Python~3.14.7, SQLite~3.50.4, local SSD, Node.js~24.
 
-\textbf{Variants.} B0 checks objects against the database digests only (the
-baseline). V1 adds the hash chain and the metadata cross-check but ignores
-tags. V2 adds tag verification. V3 adds checkpoints (the full framework).
-\emph{BA} emulates the integrity mechanism of~\cite{ahmed2026}: each
-version's digest, and each authorised deletion, is registered in a store no
-attacker can modify, and verification recomputes the digest of every
-registered live version and reports live versions that were never
-registered; this is generous to~\cite{ahmed2026}, which describes one
-registration per file. \emph{V3A} is V3 checked against checkpoints copied
-before the attack, as an immutable store would keep them; attacks that only
-alter the checkpoint store cannot be carried out against it and are excluded
-from its rates. \emph{V3I} checks incrementally from a verifier state taken
+\textbf{Variants.} The ablation has four steps. The baseline B0 compares
+each object with its digest in the database and does nothing else. V1 also
+verifies the hash chain and cross-checks the metadata, without looking at
+tags; V2 verifies the tags as well; and V3, the full framework, adds the
+checkpoints. Two variants model external anchors. \emph{BA} reproduces the
+integrity mechanism of~\cite{ahmed2026} in our harness. It registers the
+digest of every version, and every authorised deletion, in a store that no
+attacker can alter. At verification it hashes each registered live version
+and flags any live version that was never registered. Registering every
+version, rather than one digest per file as~\cite{ahmed2026} describes, works
+in BA's favour. \emph{V3A} runs V3 against a copy of the checkpoints taken
+before the attack, which is what an immutable store would return. Attacks
+whose only target is the checkpoint store are impossible against it and are
+left out of its rates. \emph{V3I} checks incrementally from a verifier state taken
 by a clean full check just before the attack, and \emph{V3I-8} additionally
 re-verifies 8 random records of the verified prefix.
 
-\textbf{Detection workload.} Each trial builds a fresh seeded system of 4
-files with 3 versions each (40-line text or 2,000-byte binary); each file
-has a 50\% chance of a restore and of an authorised deletion, and all
-versions are verified, giving 38--51 audit records per system. Each of the
-24 attacks ran in 30 trials on text, and the five storage-level attacks also
-on binary workloads (870 trials); 30 clean systems per workload measured
-false positives.
+\textbf{Detection workload.} Every trial starts from a new system generated
+from a seed: four files of three versions each, either 40-line texts or
+2,000-byte binaries. Independently for each file, a restore and an
+authorised deletion each happen with probability one half, and finally every
+version is verified, so a system holds between 38 and 51 audit records. We
+ran each of the 24 attacks 30 times on text workloads and repeated the five
+storage-level attacks on binary workloads, 870 trials in total. False
+positives were measured on 30 unattacked systems of each workload type.
 
 \textbf{Statistics.} Detection rates are reported with Wilson 95\% score
-intervals (exact bounds at 0 and 100\%). Variants are compared on the same
+intervals. Variants are compared on the same
 attacked systems with the exact two-sided McNemar test on the discordant
 pairs. Timings are medians. The performance experiment ran four times on
 the same machine (the conference run and three repeats), and we report the
@@ -703,18 +718,19 @@ False positives (60) & 0 & 0 & 0 & 0 & 0 & 0 \\
 {\footnotesize $^*$Excludes the 30 checkpoint-tampering trials, impossible against an immutable store.}
 \end{table}
 
-Table~\ref{tab:detect} summarises detection; every measured outcome agrees
-with the expectation matrix (Table~\ref{tab:expected}). B0 caught every
-storage-level attack, including same-size bit flips and swapped objects, and
-nothing else. Replacing an object together with its reference digest, hiding
-a deletion behind a forged ``deleted'' mark, or injecting a version row passed
-B0 and were caught by V1's metadata cross-check in 30/30 trials each.
-Rewriting the log with recomputed hashes defeated V1 and was caught by V2 in
-every trial. Truncating the newest records, rolling the database and object
-store back to an older snapshot, and re-signing history with the stolen
-audit key passed V1 and V2 (0/30) and were caught by V3's checkpoints
-(30/30). Partial V1/V2 rates arise when an attack happens to remove a
-state-changing record, which the metadata cross-check then notices.
+Table~\ref{tab:detect} gives the rates, and every outcome matches the
+expectation matrix of Table~\ref{tab:expected}. The baseline detected all
+attacks on the object store, among them bit flips that keep the size and
+swaps of two objects, and no other attack. Three A2 attacks got past it: an
+object replaced together with its digest, a deletion disguised by a forged
+``deleted'' flag, and an injected version row. The metadata cross-check of V1
+caught each of them in all 30 trials. A log rewritten with recomputed hashes
+defeated V1 and failed against the tags of V2 every time. Three attacks
+needed the checkpoints: cutting off the newest records, rolling the database
+and object store back to an earlier snapshot, and re-signing history with the
+stolen audit key. V1 and V2 caught none of their trials and V3 caught all.
+Where V1 and V2 score partially, the attack happened to remove a record that
+changed state, and the metadata cross-check noticed the missing change.
 
 Each mechanism adds detection, and the detected sets are nested: no trial
 caught by a weaker variant was missed by a stronger one. On the same 870
@@ -725,23 +741,26 @@ detected all 750 trials at A1--A4, and all 780 within its threat model. No
 variant reported a finding on any of the 60 clean systems, which bounds the
 false-positive rate below 6.0\% at 95\% confidence for this workload.
 
-\textbf{Expected failures.} A rollback combined with deletion of the newer
-checkpoints (0/30) and a full rewrite with every key (0/30) went undetected
-by B0--V3, as Table~\ref{tab:expected} predicts. Deleting the newest
-checkpoints together with the log tail was detected in 28/30 trials, but only
-by the metadata cross-check. All three were detected by V3A.
+\textbf{Expected failures.} As Table~\ref{tab:expected} predicts, B0--V3
+missed every trial of two attacks: a rollback that also removes the newer
+checkpoints, and a complete rewrite by an attacker holding every key. A third
+attack, removing the log tail together with the newest checkpoints, was
+caught in 28 of 30 trials, and then only because the metadata no longer
+matched. V3A caught all three.
 
 \subsection{Anchoring the data versus anchoring the history}\label{sec:compare}
 
-BA detected every attack that changed a file's contents, its reference
-digest or its set of versions (510/510, CI 99.3--100), including the two
-that defeat V3, because its registry is out of every attacker's reach. It
-detected none of the 360 attacks that altered only the history: edited,
-deleted, reordered or forged audit records, truncated logs and erased
-events (CI 0--1.1). This agrees with the 100\% over 500 challenges reported
-in~\cite{ahmed2026}, which are content modifications in our A1 class, and
-shows what that figure does not cover. V3 detected 88.2\% of the first group
-and 99.4\% of the second; on the same systems V3 detected 358 attacks BA
+The attacks fall into two groups. In the first, 510 trials change what is
+stored: contents, reference digests or the set of versions. BA detected all
+of them (CI 99.3--100), even the two that V3 misses, since no attacker can
+reach its registry. The second group, 360 trials, touches only the history:
+audit records are edited, deleted, reordered or forged, the log is cut short,
+or an event is erased. BA detected none of these (CI 0--1.1), because it keeps
+nothing to compare them against. The 500 challenges of~\cite{ahmed2026}, all
+detected, are content modifications and so belong to our A1 class; our
+results agree with that figure and show the part of the threat model it does
+not reach. V3 detected 88.2\% of the first group and 99.4\% of the second; on
+the same systems V3 detected 358 attacks BA
 missed and BA 60 that V3 missed ($p=9\times10^{-53}$). The two kinds of
 anchoring are therefore complementary, and they combine: V3 checked against
 an immutable checkpoint store (V3A) detected all 840 attacks that remained
@@ -802,16 +821,18 @@ intervals further.
 \centering
 \includegraphics[width=0.6\textwidth]{interval_sweep.pdf}
 \caption{V3 detection of the four checkpoint-dependent attacks versus the
-checkpoint interval $I$ (30 trials per point).}
+checkpoint interval $I$ (30 trials per point). From the conference
+version~\cite{confversion}.}
 \label{fig:interval}
 \end{figure}
 
-With $I \le 10$, V3 detected all four checkpoint-dependent attacks in 30/30
-trials (Fig.~\ref{fig:interval}). At $I{=}20$ truncation detection fell to
-83.3\%, and at $I{=}50$ truncation, rollback and digest substitution fell to
-6.7\%. The exact values depend on the small logs in this workload; in
-general, any $I$ leaves up to $I{-}1$ newest records unprotected against
-truncation and rollback.
+Fig.~\ref{fig:interval} shows the four attacks that only checkpoints can
+detect. Up to an interval of 10, V3 caught every trial of all four. At 20,
+truncation was caught in 83.3\% of trials, and at 50 truncation, rollback and
+digest substitution were caught in only 6.7\%. The precise figures reflect
+the short logs of this workload; what holds generally is that an interval $I$
+leaves as many as $I{-}1$ of the newest records open to truncation and
+rollback.
 
 Because larger intervals are what make on-chain anchoring cheap
 (Section~\ref{sec:anchorcost}), we repeated the whole catalogue (870 trials,
@@ -850,10 +871,11 @@ Added, verify (4 runs) & 12.0--12.5 & 11.6--13.9 & 10.9--12.9 & 11.4--13.6 \\
 \end{tabular}
 \end{table}
 
-Across 1\,KiB--32\,MiB the added median latency stayed between 10.5 and
-13.7\,ms for every operation in the first run (Table~\ref{tab:latency}), so
-the relative overhead fell from 2.7--4.9$\times$ for files up to 1\,MiB to
-1.2--1.4$\times$ at 32\,MiB. Over four runs the added cost of verification
+In the first run, the framework's median cost on top of the baseline was
+10.5--13.7\,ms for each of the three operations and every file size from
+1\,KiB to 32\,MiB (Table~\ref{tab:latency}). Because this cost is constant,
+the ratio to the baseline shrinks with file size: 2.7--4.9$\times$ up to
+1\,MiB, 1.2--1.4$\times$ at 32\,MiB. Over four runs the added cost of verification
 varied by at most 9.3\% (coefficient of variation) at every size, and the
 added cost of upload and update up to 1\,MiB by at most 13.8\%. For uploads
 and updates of 8 and 32\,MiB the added cost is the difference of two
@@ -861,12 +883,13 @@ medians of 17--65\,ms that vary more between runs than the difference
 itself (one run even measured a negative difference), so we report only
 that it stayed within the run-to-run noise there.
 
-The event-recording experiment shows where the constant comes from. A plain
-database row cost 2.6--3.3\,ms over the four runs and an audit record (chain
-+ HMAC) 2.8--4.0\,ms, so the log itself added well under 1\,ms. A durable
-checkpoint after every write raised this to 14.1--16.7\,ms; with one
-checkpoint per 10 or 100 records the median fell to 3.3--4.5 and
-3.1--4.2\,ms. The cost is durability, not cryptography.
+A separate experiment recorded single events to locate this constant.
+Across the four runs, inserting a plain row took 2.6--3.3\,ms and inserting
+an audit record with its hash link and tag 2.8--4.0\,ms; the log therefore
+costs well under a millisecond. Writing a durable checkpoint after each event
+brought the time to 14.1--16.7\,ms. With a checkpoint every 10 or every 100
+records, the median dropped to 3.3--4.5 and 3.1--4.2\,ms respectively. Most
+of the overhead is the cost of durable writes; the cryptography is cheap.
 
 \subsection{Scale and incremental verification}\label{sec:scale}
 
@@ -983,33 +1006,36 @@ integrity.
 
 \subsection{Storage, memory and change reports}\label{sec:storage}
 
-An audit record occupied 467 bytes of database space on average and a
-checkpoint 392 bytes. Including both, the framework stored 3,054 bytes of
-metadata per file against 389 for the baseline. Versions are full copies, so
-10 versions occupy 10$\times$ the file size. Peak Python heap stayed small:
-386\,KiB to verify a 32\,MiB file (streamed) and 4.1\,MiB to compare two
-512\,KiB texts. Comparing texts with 1\% of lines changed took 0.90\,ms at
-16\,KiB and 41.1\,ms at 448\,KiB (305\,ms with every line changed).
+On the performance workload, each audit record took 467 bytes of database
+space on average and each checkpoint 392. Per file, the framework kept 3,054
+bytes of metadata, records and checkpoints included, where the baseline kept
+389. Every version is stored in full, so ten versions need ten times the file
+size. Memory use was modest: verifying a 32\,MiB file, which is streamed,
+peaked at 386\,KiB of Python heap, and comparing two 512\,KiB texts at
+4.1\,MiB. A change report for texts differing in 1\% of their lines took
+0.90\,ms at 16\,KiB and 41.1\,ms at 448\,KiB, and 305\,ms at 448\,KiB when
+every line differed.
 
 % =====================================================================
 \section{Discussion}\label{sec:discussion}
 
-\textbf{What each mechanism buys.} Content hashing answers ``did these bytes
-change?'' and nothing else. Binding reference metadata into a log answers
-``do the references still match what was recorded?'', but an unkeyed chain
-stops only attackers who do not recompute it. HMAC makes recomputation
-useless without the key, and checkpoints are the only mechanism here that
-sees \emph{missing} history. Every class of attack that a weaker variant
-misses and a stronger one catches matches this reasoning, and the paired
-tests show each step is not a sampling artefact.
+\textbf{What each mechanism buys.} Each layer answers one more question. A
+content hash can only say whether the bytes changed. A log that records the
+reference metadata can also say whether the references still agree with what
+was recorded, though without a key any attacker who recomputes the chain
+defeats it. With HMAC, recomputing the chain no longer helps an attacker who
+lacks the key. Only the checkpoints notice history that has gone
+\emph{missing}. The attacks that separate each pair of variants follow
+exactly this pattern, and the paired tests rule out that any step is an
+effect of sampling.
 
 \textbf{Where to anchor.} Per-version anchoring and history anchoring answer
 different questions; the comparison shows that anchoring the log head
 answers both, because the head covers every digest written before it. A
 deployment that already uses a blockchain for integrity, as
 in~\cite{ahmed2026,feng2025,tian2025}, can replace per-file registration by
-periodic checkpoints and gain history protection at equal cost for
-$I=2$ and lower cost from $I=5$. Without a blockchain, S3 Object Lock in compliance
+periodic checkpoints and gain history protection at about the same cost for
+$I=2$ and at lower cost from $I=5$. Without a blockchain, S3 Object Lock in compliance
 mode~\cite{objectlock}, a transparency log~\cite{rfc6962} or another party's
 copy provide the same property.
 
@@ -1039,9 +1065,9 @@ of~\cite{ahmed2026} from its description, not their implementation.
 security~\cite{bellare1997,schneier1999,ma2009} nor public
 verifiability~\cite{ma2009,crosby2009}; signature-based checkpoints would
 provide the latter. (4)~Versions are full copies and change reports cover
-UTF-8 text only. (5)~The workloads and attacks are synthetic and written by
-the authors; detection rates describe the catalogue, not real-world
-prevalence. (6)~No cloud object store was measured; network latency would
+UTF-8 text only. (5)~We wrote the workloads and attacks ourselves, and they
+are synthetic; detection rates describe the catalogue, not how often such
+attacks occur in practice. (6)~No cloud object store was measured; network latency would
 add to the file-layer cost but not to the log and checkpoint layers, which
 stay local. Future work: a public-chain or Object Lock deployment, Ed25519
 checkpoints, multi-client fork consistency~\cite{brandenburger2017vicos}, and
@@ -1065,6 +1091,30 @@ under concurrent writers.
 \section*{Code and data availability}\label{sec:availability}
 The prototype, the 24 attacks, the contracts, the experiment scripts and all
 raw results are available at [repository URL].
+
+\section*{CRediT authorship contribution statement}
+\textbf{Cleven Fernandes:} Conceptualization, Methodology, Software,
+Validation, Formal analysis, Investigation, Data curation, Writing -- original
+draft, Writing -- review \& editing, Visualization.
+
+\section*{Declaration of competing interest}
+The author declares no known competing financial interests or personal
+relationships that could have appeared to influence the work reported in
+this paper.
+
+\section*{Funding}
+This research did not receive any specific grant from funding agencies in the
+public, commercial, or not-for-profit sectors.
+
+% Elsevier policy: declare generative-AI use in manuscript preparation.
+% CHECK AND ADJUST so it describes exactly how the AI assistant was used.
+\section*{Declaration of generative AI and AI-assisted technologies in the
+manuscript preparation process}
+During the preparation of this work the author used Claude (Anthropic) to
+help draft and edit the text, write parts of the prototype and experiment
+code, and check references. After using this tool, the author reviewed and
+edited the content as needed and takes full responsibility for the content
+of the published article.
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}

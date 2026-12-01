@@ -110,7 +110,7 @@ interval, and latency, storage and memory overhead
 (Sections~\ref{sec:setup}--\ref{sec:results}).
 \item A measured comparison with the base paper's integrity mechanism,
 emulated in the same harness, and with our framework on an immutable
-checkpoint store (Section~\ref{sec:compare}), plus an open prototype with 204
+checkpoint store (Section~\ref{sec:compare}), plus an open prototype with 237
 automated tests.
 \end{enumerate}
 We do not claim new cryptography, and we do not address confidentiality,
@@ -248,7 +248,7 @@ modules for the security and comparison logic. It offers a web interface, a
 command-line check for scheduling, and explicit migration of older
 databases. Security controls include generated identifiers, upload limits,
 parameterised SQL, CSRF tokens, constant-time tag comparison, and refusing to
-start when a key is missing while records it protects exist. The 204 tests
+start when a key is missing while records it protects exist. The 237 tests
 cover every attack in the threat model.
 
 \section{Experimental Setup}\label{sec:setup}
@@ -511,7 +511,7 @@ description, not their implementation. (3)~One static HMAC key gives
 neither forward security~\cite{bellare1997,schneier1999,ma2009} nor public
 verifiability~\cite{ma2009,crosby2009}. (4)~Versions are full copies and
 change reports cover UTF-8 text only. (5)~The evaluation uses one machine,
-local storage, and synthetic workloads and attacks written by the authors;
+local storage, and synthetic workloads and attacks that we wrote ourselves;
 detection rates describe our catalogue, not real-world prevalence, and no
 cloud or blockchain deployment was measured.
 
@@ -538,8 +538,17 @@ large stores.
 The prototype, the 24 attacks, the experiment scripts and all raw results are
 available at [repository URL].
 
+% IEEE policy: AI-generated content must be disclosed in the acknowledgment,
+% naming the system, the sections and the level of use. CHECK AND ADJUST so it
+% describes exactly how the AI assistant was used before submitting.
+\section*{Acknowledgment}
+The author used Claude (Anthropic), an AI assistant, to help draft and edit
+the text of all sections, to write parts of the prototype and experiment
+code, and to check references. The author reviewed and verified all content;
+every reported measurement comes from the author's own experiment runs.
+
 % Balance the two columns of the last page (IEEE template recommendation).
-\IEEEtriggeratref{12}
+\IEEEtriggeratref{11}
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 
