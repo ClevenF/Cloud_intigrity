@@ -141,8 +141,9 @@ Chaining records goes back to linked time-stamping~\cite{haber1991}. AWS
 CloudTrail signs hourly digests that include the previous
 digest~\cite{cloudtrail}. Liu et al.\ anchor audit logs on a blockchain
 against log injection~\cite{liu2024auditlog}. A concurrent preprint, CHAF,
-adds signed checkpoints, write-once storage and external timestamps to an
-unkeyed hash chain over digital-asset audit events~\cite{li2026chainhash}.
+protects an unkeyed hash chain of digital-asset audit events by signing
+periodic checkpoints, keeping them in WORM storage and timestamping them
+with an outside service~\cite{li2026chainhash}.
 Unlike ours, it does not bind file versions into the chain, and it does not
 evaluate truncation or rollback.
 
