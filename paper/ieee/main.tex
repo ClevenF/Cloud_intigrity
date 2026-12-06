@@ -47,10 +47,10 @@ transaction per file. We present a lightweight framework for the integrity
 side of this problem. It combines SHA-256 content verification, append-only
 versions with line- and word-level change reports, an HMAC-authenticated
 hash-chained audit log that binds every version's reference digest, and
-independent authenticated checkpoints of the log head. The mechanisms are
-established; our contribution is their integration into a layered check that
-reports file, metadata, history and checkpoint violations separately, and an
-ablation evaluation under a capability-graded threat model with 24 simulated
+independent authenticated checkpoints of the log head. Each mechanism is well
+known on its own. What we contribute is their integration into a layered check
+that reports file, metadata, history and checkpoint violations separately, and
+an ablation study under a capability-graded threat model with 24 simulated
 attacks. Over 870 attack trials, a hash-only baseline detected 27.6\% (all of
 them storage-only attacks) and the full framework 92.9\%, including 100\% of
 the attacks inside its threat model, with no false positives on 60 clean
@@ -70,15 +70,16 @@ cloud storage, data integrity, tamper-evident logging, audit trail, hash chain, 
 
 \section{Introduction}
 
-Organisations keep business records in cloud object stores run by third
-parties. The data owner needs to know whether each stored file is still what
-was uploaded and, if not, what changed and when. Hashing a file at upload and
-comparing later answers this only while the reference digests
-are trustworthy: an attacker who can write both the objects and the metadata
-database can replace a file and its digest together.
+More and more business records live in cloud object stores that someone
+else runs. Their owner needs two answers: is each file still exactly what was
+uploaded, and if not, what changed and when? The usual approach is to hash a
+file at upload and compare the hash later. That only works while the stored
+hashes can be trusted. Anyone who can write to both the object store and the
+metadata database can swap a file and its hash together, and the check still
+passes.
 
-Ahmed et al.~\cite{ahmed2026} address this by moving the reference out of the
-provider's reach. Their framework encrypts files with AES-256 and
+Ahmed et al.~\cite{ahmed2026} tackle this by putting the reference where the
+provider cannot reach it. Their framework encrypts files with AES-256 and
 HMAC-SHA-256, protects keys with ECIES, encrypts keywords with Paillier, and
 registers $h_C=\mathrm{SHA\text{-}256}(C)$ of each ciphertext in an Ethereum
 smart contract; verification recomputes $h_C$ and compares. Each file is
@@ -86,7 +87,7 @@ registered once, which took 287.5\,ms on a local Ganache network
 and 15.3\,s on the Sepolia testnet. Their adversary is honest-but-curious,
 and they report 100\% detection over 500 integrity challenges.
 
-Reading their design for the integrity question alone, we see four gaps.
+Looking at their design purely from the integrity side, we found four gaps.
 (i)~Only the state at registration is anchored; no mechanism is described
 for legitimate updates, versions or restores. (ii)~Changes to content are not
 recorded, so tampering with the \emph{history} (deleted, reordered or
@@ -95,8 +96,8 @@ truncated events, rollback to an older consistent state) is out of scope.
 (iv)~Detection is not evaluated against attackers of increasing capability,
 and no false-positive rate is reported.
 
-This paper asks how far these gaps can be closed with well-understood,
-lightweight mechanisms, and what each costs. Our contributions are:
+We wanted to know how far these gaps can be closed with simple, well-understood
+mechanisms, and what each one costs in practice. Our contributions are:
 \begin{enumerate}
 \item A framework that binds every version's SHA-256 digest into an
 HMAC-authenticated hash chain and anchors the chain head in an independent
@@ -113,8 +114,8 @@ emulated in the same harness, and with our framework on an immutable
 checkpoint store (Section~\ref{sec:compare}), plus an open prototype with 237
 automated tests.
 \end{enumerate}
-We do not claim new cryptography, and we do not address confidentiality,
-which~\cite{ahmed2026} provides; the two designs are complementary.
+None of the cryptography here is new, and we leave confidentiality
+to~\cite{ahmed2026}. The two designs fit together rather than compete.
 
 \section{Related Work}
 
@@ -151,13 +152,13 @@ evaluate truncation or rollback.
 metadata and avoid cryptography altogether~\cite{imran2017}; Hasan et al.\
 prevent forgery of provenance chains~\cite{hasan2009}.
 
-\textbf{Positioning.} Relative to~\cite{ahmed2026}, we anchor the whole
-authenticated operation history rather than one digest per file, amortise
-anchoring over many records, and evaluate under graded attackers. Relative to
-secure logging, we use simpler primitives (one static HMAC key, a linear
-chain) and contribute an ablation of each mechanism inside a file-integrity
-system. We found no such ablation in the sources we checked; our search was
-targeted, not systematic.
+\textbf{Positioning.} Compared with~\cite{ahmed2026}, our anchor covers the
+whole authenticated history instead of one digest per file, one anchor serves
+many records, and we test against attackers of increasing strength. Compared
+with secure logging, our primitives are simpler (one static HMAC key and a
+linear chain). What we add is a measurement of what each mechanism contributes
+inside a file-integrity system. We did not find such an ablation in the work
+we read, although our search was targeted rather than systematic.
 
 \section{Threat Model and Research Question}\label{sec:threat}
 
@@ -198,7 +199,8 @@ in~\cite{ahmed2026}.}
 \label{fig:arch}
 \end{figure*}
 
-Fig.~\ref{fig:arch} shows the components.
+Fig.~\ref{fig:arch} shows the components, described below in the order a file
+meets them.
 \textbf{File integrity.} Each upload is streamed to a temporary file, hashed
 with SHA-256 in the same pass, and renamed into place under a random 128-bit
 object identifier. Verification re-hashes the object and reports
@@ -327,17 +329,18 @@ V3 threat model (780) & & & & 100.0 & & \\
 against an immutable store.}
 \end{table}
 
-Table~\ref{tab:detect} summarises detection. B0 caught every storage-level
-attack, including same-size bit flips and swapped objects, and nothing else.
+Table~\ref{tab:detect} summarises detection. The baseline did exactly what a
+hash check can do: it caught every storage-level attack, including same-size
+bit flips and swapped objects, and nothing else.
 Replacing an object \emph{and} its reference digest, hiding a deletion behind
 a forged ``deleted'' mark, or injecting a version row passed B0 and were
 caught by V1's metadata cross-check in 30/30 trials each. Rewriting the log
 with recomputed hashes defeated V1 and was caught by V2 in every trial.
 Truncating the newest records, rolling the database and object store back to
 an older snapshot, and re-signing history with the stolen audit key passed V1
-and V2 (0/30) and were caught by V3's checkpoints (30/30). Partial V1/V2 rates
-arise when an attack happens to remove a state-changing record, which the
-metadata cross-check then notices.
+and V2 (0/30) and were caught by V3's checkpoints (30/30). Where V1 and V2
+show partial rates, the attack happened to remove a record that changed
+state, and the metadata cross-check noticed the gap.
 
 \textbf{H1 is supported:} V3 detected all 750 trials at A1--A4 (and all 780
 within its threat model, which adds altering a checkpoint without $\Kcp$),
@@ -461,10 +464,10 @@ Anchoring cost & 287.5\,ms Ganache, 15.3\,s Sepolia, 243,187 gas per file & even
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:compare} compares the two designs from the published
-description of~\cite{ahmed2026}; we did not run their system, and their costs
-were measured on different hardware, so the cost rows indicate orders of
-magnitude only.
+Table~\ref{tab:compare} compares the two designs as~\cite{ahmed2026}
+describes its own. We did not run their system, and their costs come from
+different hardware, so the cost rows should be read as orders of magnitude
+only.
 
 \textbf{Measured comparison.} The BA and V3A columns of
 Table~\ref{tab:detect} put both integrity mechanisms through the same 870
@@ -518,10 +521,10 @@ cloud or blockchain deployment was measured.
 
 \section{Conclusion}
 
-We addressed the integrity side of blockchain-anchored cloud storage with a
-lightweight framework that binds every version's digest into an
-HMAC-authenticated hash chain anchored by independent checkpoints, with
-verified restore and text change reports. Under a capability-graded threat
+This paper looked at the integrity side of blockchain-anchored cloud storage
+and asked what a lightweight design can add. Our framework binds every
+version's digest into an HMAC-authenticated hash chain, anchors the chain with
+independent checkpoints, and adds verified restore and text change reports. Under a capability-graded threat
 model, a hash-only baseline caught 27.6\% of 870 attack trials and the full
 framework 92.9\%, including all attacks within its assumptions, with no false
 positives on 60 clean systems, for a roughly constant 10--14\,ms per
