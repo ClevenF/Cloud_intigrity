@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Implementation Script</title>
+<style>
+  @page { size: A4; margin: 18mm 18mm 18mm 18mm; }
+  body { font-family: Calibri, Arial, sans-serif; font-size: 12pt; line-height: 1.5; color: #1F2330; background: #fff; margin: 0; }
+  h1 { font-size: 22pt; color: #23245C; margin: 0 0 2pt; }
+  .sub { color: #5B6275; margin: 0 0 14pt; }
+  h2 { font-size: 14.5pt; color: #7B4DFF; margin: 18pt 0 4pt; page-break-after: avoid; }
+  .time { font-size: 10.5pt; color: #5B6275; font-weight: normal; }
+  p { margin: 0 0 8pt; }
+  .say { border-left: 4px solid #1E88E5; padding: 2pt 0 2pt 10pt; margin: 0 0 8pt; }
+  .do { background: #E3F7F3; border-radius: 6px; padding: 6pt 10pt; margin: 0 0 8pt; font-size: 11pt; }
+  .do b { color: #00A896; }
+  .tip { background: #FFF4DC; border-radius: 6px; padding: 6pt 10pt; margin: 0 0 8pt; font-size: 11pt; }
+  code { font-family: Consolas, monospace; font-size: 10.5pt; background: #F1F2F8; padding: 0 3px; border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 11pt; }
+  th, td { border: 1px solid #D9DCEB; padding: 4pt 6pt; text-align: left; vertical-align: top; }
+  th { background: #EEE8FF; }
+  .qa p { margin-bottom: 6pt; }
+  .q { font-weight: bold; color: #23245C; margin-bottom: 1pt; }
+</style>
+</head>
+<body>
+
+<h1>Explaining the Implementation: Speaking Script</h1>
+<p class="sub">About 8 minutes of talking plus a 4-minute live demo. Blue-bar text is what you say; green boxes are what you do on screen; yellow boxes are reminders for you.</p>
+
+<h2>1. Opening <span class="time">(30 s)</span></h2>
+<div class="say">
+<p>"I will now explain how I implemented the framework. I will follow one file through the system, from upload to verification, then show how the system check finds tampering, and end with a short live demo."</p>
+</div>
+
+<h2>2. Technology and structure <span class="time">(1 min)</span></h2>
+<div class="say">
+<p>"The prototype is written in Python 3 using Flask for the web interface and SQLite for the database. All the security code uses only Python's standard library: <code>hashlib</code> for SHA-256, <code>hmac</code> for signing, <code>sqlite3</code>, and <code>difflib</code> for comparing versions. I did not use any external crypto library, so there is nothing hidden.</p>
+<p>The code is about 2,800 lines in the <code>app</code> folder, split into small modules, each with one job:"</p>
+</div>
+<table>
+<tr><th>Module</th><th>What it does</th></tr>
+<tr><td><code>storage.py</code></td><td>Saves file contents as objects with random IDs (stands in for a cloud bucket)</td></tr>
+<tr><td><code>versioning.py</code></td><td>Upload, new version, restore, delete</td></tr>
+<tr><td><code>integrity.py</code></td><td>Re-hashes a file and compares with the stored SHA-256</td></tr>
+<tr><td><code>audit.py</code></td><td>The hash-chained, HMAC-signed audit log</td></tr>
+<tr><td><code>checkpoints.py</code></td><td>Signed checkpoints kept in a separate append-only file</td></tr>
+<tr><td><code>checks.py</code>, <code>incremental.py</code></td><td>The four-layer system check, full and incremental</td></tr>
+<tr><td><code>diffing.py</code></td><td>Line- and word-level change reports</td></tr>
+<tr><td><code>keys.py</code>, <code>security.py</code></td><td>Key loading, CSRF, upload limits</td></tr>
+<tr><td><code>routes.py</code>, <code>cli.py</code></td><td>Web pages and the command-line check</td></tr>
+</table>
+
+<h2>3. What happens when a file is uploaded <span class="time">(2 min)</span></h2>
+<div class="say">
+<p>"Let me follow one upload. Four things happen. The database changes are made in one transaction, so either all of them are saved or none.</p>
+<p><b>First</b>, the file is saved in the object store under a random ID, and while it is being written I compute its SHA-256 hash. That hash is the file's 'receipt'.</p>
+<p><b>Second</b>, a version row goes into the database: file ID, version number, size and the hash. Versions are never overwritten. An update adds version 2, a restore of version 1 adds version 3, and so on.</p>
+<p><b>Third</b>, an audit record is added. It holds the sequence number, the event type such as 'upload', the file and version, the time, and the file's hash. Then two things protect it: the record includes the hash of the previous record, which makes a chain, and the whole record is signed with HMAC-SHA-256 using a secret audit key. So if someone edits, deletes or reorders a record, the chain breaks, and without the key they cannot re-sign it.</p>
+<p><b>Fourth</b>, a checkpoint is written. A checkpoint says: 'at this time the log had N records and the last one had hash H'. It is signed with a <i>second</i> key and stored outside the database, in an append-only file. By default I write one after every operation; the interval is a setting."</p>
+</div>
+<div class="tip">If asked <i>why two keys</i>: even if an attacker steals the audit key and rebuilds the whole log, the hashes no longer match the checkpoints, which they cannot forge.</div>
+
+<h2>4. Verify, restore and compare <span class="time">(1 min)</span></h2>
+<div class="say">
+<p>"To <b>verify</b> a file, I re-hash the stored bytes and compare with the stored hash. The result, INTACT, MODIFIED or MISSING, is itself recorded in the log.</p>
+<p>A <b>restore</b> is careful: while copying the old version it re-hashes it, and if the hash does not match, the restore is refused and the refusal is logged. So tampered content can never come back as a trusted version.</p>
+<p>For text files up to 512 KB, after both versions pass verification, I can <b>show what changed</b>: which lines and which words, using difflib. The base paper can only say 'tampered'; this says what was altered."</p>
+</div>
+
+<h2>5. The four-layer system check <span class="time">(1.5 min)</span></h2>
+<div class="say">
+<p>"The key part is the system check. It has four layers, and each reports separately, so the operator knows exactly what was damaged:</p>
+<p><b>1. File layer</b>: re-hash every live version and compare with the database.<br>
+<b>2. Log layer</b>: check every record's sequence, chain link, hash and HMAC.<br>
+<b>3. Metadata layer</b>: replay the signed log to rebuild which files and versions <i>should</i> exist and what their hashes should be, and compare with the database. This catches the case plain hashing misses: an attacker who changes both the file and its stored hash.<br>
+<b>4. Checkpoint layer</b>: check the checkpoints' signatures and links, then check the log against them. If the log is shorter than a checkpoint says, records were cut or rolled back.</p>
+<p>A full check replays all history, which grows with the log: 50,000 records took 3.6 seconds. So I also built an <b>incremental check</b> that saves a protected state after each pass and only checks new records. On a million records it was 846 times faster."</p>
+</div>
+<div class="do">It runs from the web page (<b>System check</b>) or from the terminal: <code>flask --app app check</code>. It exits with code 1 if anything is wrong, so it can be scheduled.</div>
+
+<h2>6. Security of the prototype itself <span class="time">(30 s)</span></h2>
+<div class="say">
+<p>"I also hardened the app: random IDs, a 50 MB upload limit, parameterised SQL so no SQL injection, CSRF tokens on every form, constant-time comparison of signatures, and the app refuses to start if a key is missing while signed records exist."</p>
+</div>
+
+<h2>7. The blockchain part <span class="time">(1 min)</span></h2>
+<div class="say">
+<p>"The blockchain is optional in my design. The checkpoints only need a store the attacker cannot change, and a blockchain is one such store.</p>
+<p>I wrote two Solidity smart contracts. <b>CheckpointAnchor</b> stores my checkpoints and refuses an older checkpoint or one from the wrong account. <b>DigestRegistry</b> re-creates the base paper's method, one hash per file version. I deployed both on Ganache, a local Ethereum test chain, and measured them: a checkpoint costs about 75,800 gas and 10 ms. Because one checkpoint covers many records, at one checkpoint every 10 records it uses about 71% less gas than registering every version.</p>
+<p>To be clear about the limits: the running web app keeps checkpoints in a separate local file, not on the chain, and the detection experiments used an emulated unchangeable store. Connecting the app to a real chain is future work."</p>
+</div>
+<div class="tip">Say the limitation yourself before anyone asks. It shows you understand your own work.</div>
+
+<h2>8. Testing and experiments <span class="time">(1 min)</span></h2>
+<div class="say">
+<p>"There are <b>237 automated tests</b>, run with <code>python -m pytest</code>, and they cover every attack in the threat model.</p>
+<p>For the evaluation I wrote <b>24 attacks</b> across six attacker levels, from someone who can only change files, up to someone who holds every key. Each attack ran 30 times on fresh, seeded systems: <b>870 trials</b>. I tested four versions of the system, adding one layer at a time: plain hashing caught 27.6%, then 62.5%, 77.9%, and the full framework 92.9%, which is every attack inside its threat model. No false alarms on 60 clean systems. Extra time per operation is about 10 to 14 milliseconds.</p>
+<p>Everything is reproducible: <code>python -m experiments.run_all</code> regenerates every table and figure, and three repeated runs gave identical detection results."</p>
+</div>
+
+<h2>9. Live demo <span class="time">(4 min)</span></h2>
+<div class="do"><b>Before the review:</b> open a terminal in the project folder, activate the virtual environment, and run <code>python scripts/demo.py</code>. Open <code>http://127.0.0.1:5000</code> in the browser. Keep a second terminal ready.</div>
+<div class="say"><p>"This demo builds five sample files and then attacks some of them directly on disk and in the database, as an attacker would."</p></div>
+<div class="do">
+<b>Step 1. Files page.</b> Point at <i>budget.csv</i>: MODIFIED, and <i>diagram.png</i>: MISSING.<br>
+Say: "These are simple attacks on the files. Even plain hashing catches these."
+</div>
+<div class="do">
+<b>Step 2. invoice.txt.</b> It shows INTACT. Open it: a red <i>Metadata integrity</i> box says REFERENCE_MISMATCH.<br>
+Say: "Here the attacker replaced the file <i>and</i> its stored hash, so the simple check is fooled. But the signed audit log remembers the real hash, so my metadata layer catches it. This is exactly the gap in hash-only systems."
+</div>
+<div class="do">
+<b>Step 3. System check → Run full system check.</b><br>
+Say: "The four layers report separately: file problems, metadata problems, and the audit log and checkpoints are still clean."
+</div>
+<div class="do">
+<b>Step 4. contract.txt → Compare with v3</b> (on version 4).<br>
+Say: "Here are the changed lines and highlighted words between two verified versions." Then open the <b>Audit log</b> page: "Every upload, restore and verification is recorded and chained."
+</div>
+<div class="do">
+<b>Step 5.</b> Stop the demo (Ctrl+C) and run <code>python scripts/demo.py --tamper-log</code>. Run the system check again.<br>
+Say: "Now I edited one audit record directly in the database. The log layer immediately reports the broken record."
+</div>
+
+<h2>10. Closing <span class="time">(20 s)</span></h2>
+<div class="say">
+<p>"To sum up: every file version has a hash receipt, every operation goes into a chained and signed log, checkpoints protect the end of that log, and a four-layer check says exactly what was tampered with. It is light, adding about 10 to 14 milliseconds, and it catches the history attacks the base paper cannot see. Thank you."</p>
+</div>
+
+<h2>Likely questions and short answers</h2>
+<div class="qa">
+<p class="q">Why not just use the blockchain like the base paper?</p>
+<p>The base paper protects each file only as first stored. It keeps no history, so it caught none of the 360 history-only attacks. My checkpoints can sit on a blockchain, and then one transaction covers many records, which is cheaper.</p>
+<p class="q">What if the attacker steals the audit key?</p>
+<p>They can rebuild a valid-looking log, but the hashes of already-checkpointed records change, and the checkpoints are signed with a separate key they do not have.</p>
+<p class="q">What did your framework miss?</p>
+<p>Only attacks that break its assumptions: deleting checkpoints, or holding every key. With an unchangeable checkpoint store it caught all 840 attacks that were still possible.</p>
+<p class="q">Is this on a real cloud?</p>
+<p>No. Storage is local folders standing in for a bucket, and everything runs on one PC. Moving to Amazon S3 with Object Lock for the checkpoints is the planned next step.</p>
+<p class="q">Doesn't checking get slow as the log grows?</p>
+<p>The full check is linear, about 71 microseconds per record. The incremental check only looks at new records, so it stays fast: 131 ms on a million-record log.</p>
+<p class="q">Why HMAC and not digital signatures?</p>
+<p>HMAC is much faster and enough for one verifier who holds the key. Public verification with signatures is listed as future work.</p>
+</div>
+
+</body>
+</html>
