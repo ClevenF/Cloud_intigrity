@@ -14,9 +14,15 @@ It contains:
 With --tamper-log, one audit record is also edited in place, so the audit-log
 layer fails too.
 
+With --truncate-log, the newest audit records are deleted at the very end. What
+is left is still a valid, correctly signed chain, so the audit-log layer passes;
+only the checkpoint layer notices that the log is shorter than the latest
+checkpoint says (LOG_TRUNCATED).
+
 Usage (from the project root, with the virtual environment active):
     python scripts/demo.py                # then open http://127.0.0.1:5000
     python scripts/demo.py --tamper-log
+    python scripts/demo.py --truncate-log
     python scripts/demo.py --port 5001
 """
 import argparse
@@ -54,7 +60,7 @@ DIAGRAM = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 4  # small binary stand-in
 NOTES = b"Meeting notes\n- review retention policy\n- schedule integrity audit\n"
 
 
-def build(app, tamper_log):
+def build(app, tamper_log, truncate_log=False):
     conn = db.connect(app.config["DATABASE"])
     svc = services.from_config(app.config, conn)
 
@@ -100,6 +106,17 @@ def build(app, tamper_log):
         versioning.verify_versions(svc, db.live_versions(conn, file_id))
     conn.close()
 
+    if truncate_log:  # cut the newest records off the end of the log
+        raw = sqlite3.connect(app.config["DATABASE"])
+        raw.execute("DROP TRIGGER audit_log_no_delete")
+        head = raw.execute("SELECT MAX(seq) FROM audit_log").fetchone()[0]
+        raw.execute("DELETE FROM audit_log WHERE seq > ?", (head - TRUNCATE_RECORDS,))
+        raw.commit()
+        raw.close()
+
+
+TRUNCATE_RECORDS = 3
+
 
 def path_raw(app, file_id, version_no):
     conn = db.connect(app.config["DATABASE"])
@@ -115,6 +132,8 @@ def main():
     parser.add_argument("--port", type=int, default=5000)
     parser.add_argument("--tamper-log", action="store_true",
                         help="also edit an audit record, so the audit-log layer fails")
+    parser.add_argument("--truncate-log", action="store_true",
+                        help="also delete the newest audit records, so only the checkpoint layer fails")
     args = parser.parse_args()
 
     demo_dir = os.path.join(ROOT, "instance", "demo")
@@ -127,7 +146,7 @@ def main():
         "CHECKPOINT_KEY_PATH": os.path.join(demo_dir, "keys", "checkpoint_hmac.key"),
         "CHECKPOINT_PATH": os.path.join(demo_dir, "checkpoints", "checkpoints.jsonl"),
     })
-    build(app, args.tamper_log)
+    build(app, args.tamper_log, args.truncate_log)
     print(f"Demo data built in {demo_dir}")
     print(f"Open http://127.0.0.1:{args.port}  (press Ctrl+C to stop)")
     print("Then open 'System check' and run it to see all four integrity layers.")
