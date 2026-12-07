@@ -19,10 +19,14 @@ is left is still a valid, correctly signed chain, so the audit-log layer passes;
 only the checkpoint layer notices that the log is shorter than the latest
 checkpoint says (LOG_TRUNCATED).
 
+With --clean, no attacks are made: every file is INTACT and every layer of the
+system check passes. Use it to show a healthy system first.
+
 Usage (from the project root, with the virtual environment active):
     python scripts/demo.py                # then open http://127.0.0.1:5000
     python scripts/demo.py --tamper-log
     python scripts/demo.py --truncate-log
+    python scripts/demo.py --clean
     python scripts/demo.py --port 5001
 """
 import argparse
@@ -60,7 +64,7 @@ DIAGRAM = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 4  # small binary stand-in
 NOTES = b"Meeting notes\n- review retention policy\n- schedule integrity audit\n"
 
 
-def build(app, tamper_log, truncate_log=False):
+def build(app, tamper_log, truncate_log=False, clean=False):
     conn = db.connect(app.config["DATABASE"])
     svc = services.from_config(app.config, conn)
 
@@ -73,7 +77,7 @@ def build(app, tamper_log, truncate_log=False):
     def path(file_id, version_no):
         return svc.store.path_for(db.get_version(conn, file_id, version_no)["object_id"])
 
-    new("notes.txt", NOTES)
+    notes = new("notes.txt", NOTES)
     invoice = new("invoice.txt", INVOICE)
     diagram = new("diagram.png", DIAGRAM)
     budget = new("budget.csv", *BUDGET)
@@ -83,6 +87,10 @@ def build(app, tamper_log, truncate_log=False):
     attacked = (contract, budget, diagram, invoice)
     for file_id in attacked:  # all INTACT before the attacks
         versioning.verify_versions(svc, db.live_versions(conn, file_id))
+    if clean:
+        versioning.verify_versions(svc, db.live_versions(conn, notes))
+        conn.close()
+        return
     conn.close()
 
     # --- simulated attacks, made directly on storage and database ---
@@ -134,7 +142,11 @@ def main():
                         help="also edit an audit record, so the audit-log layer fails")
     parser.add_argument("--truncate-log", action="store_true",
                         help="also delete the newest audit records, so only the checkpoint layer fails")
+    parser.add_argument("--clean", action="store_true",
+                        help="make no attacks: every file and every check layer is intact")
     args = parser.parse_args()
+    if args.clean and (args.tamper_log or args.truncate_log):
+        parser.error("--clean cannot be combined with --tamper-log or --truncate-log")
 
     demo_dir = os.path.join(ROOT, "instance", "demo")
     shutil.rmtree(demo_dir, ignore_errors=True)
@@ -146,7 +158,7 @@ def main():
         "CHECKPOINT_KEY_PATH": os.path.join(demo_dir, "keys", "checkpoint_hmac.key"),
         "CHECKPOINT_PATH": os.path.join(demo_dir, "checkpoints", "checkpoints.jsonl"),
     })
-    build(app, args.tamper_log, args.truncate_log)
+    build(app, args.tamper_log, args.truncate_log, args.clean)
     print(f"Demo data built in {demo_dir}")
     print(f"Open http://127.0.0.1:{args.port}  (press Ctrl+C to stop)")
     print("Then open 'System check' and run it to see all four integrity layers.")
